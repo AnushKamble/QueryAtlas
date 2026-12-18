@@ -20,7 +20,7 @@
 - [x] **Phase 5 — Query Lab visual workbench** (`feat: prioritize plan canvas in query lab`)
   - Compact top configuration bar (scenario, scale, index profile, Run, Compare) + large plan canvas
   - Tabs: Plan Explorer, Performance, SQL, Raw JSON; synchronized graph & outline selection; responsive 320–1440px
-- [ ] **Phase 6 — Operator cards and contextual evidence** (`feat: add readable operator evidence and plan views`)
+- [x] **Phase 6 — Operator cards and contextual evidence** (`feat: add readable operator evidence and plan views`)
   - Tree highlight views: Structure, Estimate accuracy, Repeated operations, Buffer activity
   - Grouped inspector: What it does, Observed evidence, Rows and loops, Buffers, Raw fields; explicit zero/missing handling
 - [ ] **Phase 7 — Guided walkthrough** (`feat: add guided plan walkthroughs`)

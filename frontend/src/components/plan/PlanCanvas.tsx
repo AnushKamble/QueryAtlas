@@ -214,10 +214,10 @@ function PlanCanvasInner({
               fontSize: 'var(--text-xs)',
             }}
           >
-            <option value="selected_path">Highlight: Selected path</option>
-            <option value="estimate_mismatch">Highlight: Estimate diff (≥4×)</option>
-            <option value="loops">Highlight: Multiple loops (&gt;1)</option>
-            <option value="shared_reads">Highlight: Shared block reads</option>
+            <option value="selected_path">View: Structure</option>
+            <option value="estimate_mismatch">View: Estimate accuracy</option>
+            <option value="loops">View: Repeated operations</option>
+            <option value="shared_reads">View: Buffer activity</option>
           </select>
         </div>
 

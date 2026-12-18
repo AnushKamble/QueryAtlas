@@ -750,6 +750,10 @@ export function QueryLabPage() {
               node={selectedNode}
               allNodes={allNodes}
               onClose={inspectorDrawerOpen ? () => setInspectorDrawerOpen(false) : undefined}
+              onHighlightNode={(id) => {
+                setSelectedNodeId(id);
+                setCenterTab('plan');
+              }}
             />
           </aside>
         )}

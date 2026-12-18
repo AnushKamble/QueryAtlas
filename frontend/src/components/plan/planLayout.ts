@@ -128,9 +128,18 @@ export function buildPlanFlowGraph(options: {
     const searchText = `${pn.nodeType} ${pn.relationName ?? ''} ${pn.indexName ?? ''} ${pn.alias ?? ''}`.toLowerCase();
     const isSearchMatch = hasSearch && searchText.includes(q);
 
+    const hasMetricForMode =
+      options.highlightMode === 'selected_path'
+        ? true
+        : options.highlightMode === 'estimate_mismatch'
+          ? pn.planRows !== undefined && pn.actualRows !== undefined
+          : options.highlightMode === 'loops'
+            ? pn.actualLoops !== undefined
+            : pn.sharedReadBlocks !== undefined || pn.sharedHitBlocks !== undefined;
+
     const anyDimContext =
       (options.highlightMode === 'selected_path' && options.selectedNodeId !== null && !onSelectedPath) ||
-      (options.highlightMode !== 'selected_path' && !matchesHighlightMode) ||
+      (options.highlightMode !== 'selected_path' && hasMetricForMode && !matchesHighlightMode) ||
       (hasSearch && !isSearchMatch);
 
     nodes.push({
