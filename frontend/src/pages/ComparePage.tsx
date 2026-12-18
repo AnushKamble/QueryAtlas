@@ -362,7 +362,7 @@ export function ComparePage() {
 
             <div className="surface-card" style={{ padding: 14 }}>
               <div style={{ fontSize: 'var(--text-xs)', fontWeight: 600, marginBottom: 4 }}>
-                Planning vs. Execution Time (Demo Fixture, ms)
+                Planning vs. Execution Time ({comparison.left_run.isDemoFixture ? 'Demo Fixture, ' : ''}ms)
               </div>
               <div ref={chartRef} style={{ height: 170, width: '100%' }} />
             </div>

@@ -3,6 +3,7 @@ from fastapi import APIRouter, Query, Request
 from ..compare import build_comparison
 from ..repository import clear_run_history, get_run_by_id, list_runs, save_run
 from ..runner import execute_safe_scenario_run
+from ..scenarios import get_scenario_config, resolve_bound_parameters, validate_index_profile, validate_scale
 from ..schemas import (
     CompareRequest,
     ComparisonResponse,
@@ -18,6 +19,11 @@ router = APIRouter(prefix="/api/v1", tags=["runs"])
 
 @router.post("/runs", response_model=RunResponse)
 def post_run_scenario(req: RunRequest, request: Request) -> RunResponse:
+    cfg = get_scenario_config(req.scenario_id)
+    validate_scale(cfg, req.dataset_scale)
+    validate_index_profile(cfg, req.index_profile)
+    resolve_bound_parameters(cfg, req.parameters)
+
     pools = request.app.state.pools
     settings = request.app.state.settings
     run = execute_safe_scenario_run(pools=pools, settings=settings, req=req)

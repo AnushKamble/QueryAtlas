@@ -74,6 +74,9 @@ def create_app(use_lifespan: bool = True) -> FastAPI:
         lifespan=lifespan if use_lifespan else None,
     )
 
+    app.state.settings = settings
+    app.state.pools = None
+
     app.add_middleware(
         CORSMiddleware,
         allow_origins=settings.cors_origin_list,
