@@ -29,7 +29,7 @@
   - Run selectors + comparability summary + primary **What changed** section + optional side-by-side trees
 - [x] **Phase 9 — Dataset Scale Explorer** (`feat: add measured dataset scale explorer`)
   - Plot measured execution times across 1K, 10K, 100K without interpolation; click point to open plan; Run missing scale
-- [ ] **Phase 10 — Selectivity Playground and scenario cards** (`feat: add selectivity playground and visual scenarios`)
+- [x] **Phase 10 — Selectivity Playground and scenario cards** (`feat: add selectivity playground and visual scenarios`)
   - Visual category population (labeled conceptual/seeded counts) + narrow vs broad comparison + scenario miniature diagrams
 - [ ] **Phase 11 — Final quality and presentation** (`docs: refresh QueryAtlas demo and verification evidence`)
   - Full lint, typecheck, unit, PG integration, Playwright E2E, screenshots, README & docs
