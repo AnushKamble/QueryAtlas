@@ -1,0 +1,101 @@
+scenario_id,scale,index_profile,parameters,rep,planning_time_ms,execution_time_ms,end_to_end_runner_ms,plan_node_count,root_node_type,shared_hit_blocks,shared_read_blocks
+customer-orders-by-date,medium,baseline,"{""customer_cohort"": ""selective"", ""date_window"": ""recent_30d""}",1,0.631,0.94,39.17,5,Limit,148,0
+customer-orders-by-date,medium,baseline,"{""customer_cohort"": ""selective"", ""date_window"": ""recent_30d""}",2,0.72,1.028,35.65,5,Limit,148,0
+customer-orders-by-date,medium,baseline,"{""customer_cohort"": ""selective"", ""date_window"": ""recent_30d""}",3,0.591,1.059,36.66,5,Limit,148,0
+customer-orders-by-date,medium,baseline,"{""customer_cohort"": ""selective"", ""date_window"": ""recent_30d""}",4,0.526,0.883,38.11,5,Limit,148,0
+customer-orders-by-date,medium,baseline,"{""customer_cohort"": ""selective"", ""date_window"": ""recent_30d""}",5,0.644,0.917,36.89,5,Limit,148,0
+customer-orders-by-date,medium,baseline,"{""customer_cohort"": ""selective"", ""date_window"": ""recent_30d""}",6,0.53,0.935,35.62,5,Limit,148,0
+customer-orders-by-date,medium,baseline,"{""customer_cohort"": ""selective"", ""date_window"": ""recent_30d""}",7,0.516,0.908,36.06,5,Limit,148,0
+customer-orders-by-date,medium,baseline,"{""customer_cohort"": ""selective"", ""date_window"": ""recent_30d""}",8,0.525,0.881,34.86,5,Limit,148,0
+customer-orders-by-date,medium,baseline,"{""customer_cohort"": ""selective"", ""date_window"": ""recent_30d""}",9,0.565,0.907,35.32,5,Limit,148,0
+customer-orders-by-date,medium,baseline,"{""customer_cohort"": ""selective"", ""date_window"": ""recent_30d""}",10,0.498,0.871,34.13,5,Limit,148,0
+customer-orders-by-date,medium,customer_date_index,"{""customer_cohort"": ""selective"", ""date_window"": ""recent_30d""}",1,0.704,0.204,51.18,6,Limit,6,2
+customer-orders-by-date,medium,customer_date_index,"{""customer_cohort"": ""selective"", ""date_window"": ""recent_30d""}",2,0.715,0.256,49.79,6,Limit,6,2
+customer-orders-by-date,medium,customer_date_index,"{""customer_cohort"": ""selective"", ""date_window"": ""recent_30d""}",3,0.781,0.21,52.45,6,Limit,6,2
+customer-orders-by-date,medium,customer_date_index,"{""customer_cohort"": ""selective"", ""date_window"": ""recent_30d""}",4,0.765,0.237,54.88,6,Limit,6,2
+customer-orders-by-date,medium,customer_date_index,"{""customer_cohort"": ""selective"", ""date_window"": ""recent_30d""}",5,0.731,0.251,51.54,6,Limit,6,2
+customer-orders-by-date,medium,customer_date_index,"{""customer_cohort"": ""selective"", ""date_window"": ""recent_30d""}",6,0.815,0.227,51.26,6,Limit,6,2
+customer-orders-by-date,medium,customer_date_index,"{""customer_cohort"": ""selective"", ""date_window"": ""recent_30d""}",7,0.742,0.227,53.17,6,Limit,6,2
+customer-orders-by-date,medium,customer_date_index,"{""customer_cohort"": ""selective"", ""date_window"": ""recent_30d""}",8,0.842,0.323,53.45,6,Limit,6,2
+customer-orders-by-date,medium,customer_date_index,"{""customer_cohort"": ""selective"", ""date_window"": ""recent_30d""}",9,0.865,0.222,56.56,6,Limit,6,2
+customer-orders-by-date,medium,customer_date_index,"{""customer_cohort"": ""selective"", ""date_window"": ""recent_30d""}",10,0.805,0.247,53.62,6,Limit,6,2
+customer-orders-by-date,large,baseline,"{""customer_cohort"": ""selective"", ""date_window"": ""recent_30d""}",1,0.551,7.996,109.19,5,Limit,979,0
+customer-orders-by-date,large,baseline,"{""customer_cohort"": ""selective"", ""date_window"": ""recent_30d""}",2,0.706,8.082,110.61,5,Limit,979,0
+customer-orders-by-date,large,baseline,"{""customer_cohort"": ""selective"", ""date_window"": ""recent_30d""}",3,0.672,8.241,110.23,5,Limit,979,0
+customer-orders-by-date,large,baseline,"{""customer_cohort"": ""selective"", ""date_window"": ""recent_30d""}",4,0.561,7.867,110.6,5,Limit,979,0
+customer-orders-by-date,large,baseline,"{""customer_cohort"": ""selective"", ""date_window"": ""recent_30d""}",5,0.822,8.942,116.19,5,Limit,979,0
+customer-orders-by-date,large,baseline,"{""customer_cohort"": ""selective"", ""date_window"": ""recent_30d""}",6,0.55,7.904,108.78,5,Limit,979,0
+customer-orders-by-date,large,baseline,"{""customer_cohort"": ""selective"", ""date_window"": ""recent_30d""}",7,0.593,7.963,107.54,5,Limit,979,0
+customer-orders-by-date,large,baseline,"{""customer_cohort"": ""selective"", ""date_window"": ""recent_30d""}",8,0.538,7.976,108.29,5,Limit,979,0
+customer-orders-by-date,large,baseline,"{""customer_cohort"": ""selective"", ""date_window"": ""recent_30d""}",9,0.586,8.043,107.99,5,Limit,979,0
+customer-orders-by-date,large,baseline,"{""customer_cohort"": ""selective"", ""date_window"": ""recent_30d""}",10,0.592,7.881,106.81,5,Limit,979,0
+customer-orders-by-date,large,customer_date_index,"{""customer_cohort"": ""selective"", ""date_window"": ""recent_30d""}",1,0.727,0.263,197.93,6,Limit,7,3
+customer-orders-by-date,large,customer_date_index,"{""customer_cohort"": ""selective"", ""date_window"": ""recent_30d""}",2,0.9,0.25,190.67,6,Limit,7,3
+customer-orders-by-date,large,customer_date_index,"{""customer_cohort"": ""selective"", ""date_window"": ""recent_30d""}",3,0.739,0.347,219.2,6,Limit,7,3
+customer-orders-by-date,large,customer_date_index,"{""customer_cohort"": ""selective"", ""date_window"": ""recent_30d""}",4,0.74,0.318,190.07,6,Limit,7,3
+customer-orders-by-date,large,customer_date_index,"{""customer_cohort"": ""selective"", ""date_window"": ""recent_30d""}",5,0.741,0.232,187.83,6,Limit,7,3
+customer-orders-by-date,large,customer_date_index,"{""customer_cohort"": ""selective"", ""date_window"": ""recent_30d""}",6,0.764,0.322,194.28,6,Limit,7,3
+customer-orders-by-date,large,customer_date_index,"{""customer_cohort"": ""selective"", ""date_window"": ""recent_30d""}",7,0.758,0.279,193.2,6,Limit,7,3
+customer-orders-by-date,large,customer_date_index,"{""customer_cohort"": ""selective"", ""date_window"": ""recent_30d""}",8,0.758,0.379,194.51,6,Limit,7,3
+customer-orders-by-date,large,customer_date_index,"{""customer_cohort"": ""selective"", ""date_window"": ""recent_30d""}",9,0.82,0.28,226.47,6,Limit,7,3
+customer-orders-by-date,large,customer_date_index,"{""customer_cohort"": ""selective"", ""date_window"": ""recent_30d""}",10,0.732,0.356,193.79,6,Limit,7,3
+product-category-selectivity,large,baseline,"{""selectivity_preset"": ""narrow""}",1,0.309,8.877,78.89,3,Limit,688,0
+product-category-selectivity,large,baseline,"{""selectivity_preset"": ""narrow""}",2,0.376,10.232,82.07,3,Limit,688,0
+product-category-selectivity,large,baseline,"{""selectivity_preset"": ""narrow""}",3,0.344,9.106,80.54,3,Limit,688,0
+product-category-selectivity,large,baseline,"{""selectivity_preset"": ""narrow""}",4,0.431,8.924,83.25,3,Limit,688,0
+product-category-selectivity,large,baseline,"{""selectivity_preset"": ""narrow""}",5,0.33,9.494,80.36,3,Limit,688,0
+product-category-selectivity,large,baseline,"{""selectivity_preset"": ""narrow""}",6,0.343,10.726,81.52,3,Limit,688,0
+product-category-selectivity,large,baseline,"{""selectivity_preset"": ""narrow""}",7,0.306,8.804,79.39,3,Limit,688,0
+product-category-selectivity,large,baseline,"{""selectivity_preset"": ""narrow""}",8,0.323,8.905,81.16,3,Limit,688,0
+product-category-selectivity,large,baseline,"{""selectivity_preset"": ""narrow""}",9,0.307,8.819,82.88,3,Limit,688,0
+product-category-selectivity,large,baseline,"{""selectivity_preset"": ""narrow""}",10,0.321,8.89,79.62,3,Limit,688,0
+product-category-selectivity,large,category_index,"{""selectivity_preset"": ""narrow""}",1,0.575,1.742,153.55,4,Limit,618,4
+product-category-selectivity,large,category_index,"{""selectivity_preset"": ""narrow""}",2,0.485,1.691,146.33,4,Limit,618,4
+product-category-selectivity,large,category_index,"{""selectivity_preset"": ""narrow""}",3,0.47,1.728,147.98,4,Limit,618,4
+product-category-selectivity,large,category_index,"{""selectivity_preset"": ""narrow""}",4,0.526,1.825,151.92,4,Limit,618,4
+product-category-selectivity,large,category_index,"{""selectivity_preset"": ""narrow""}",5,0.486,1.893,154.73,4,Limit,618,4
+product-category-selectivity,large,category_index,"{""selectivity_preset"": ""narrow""}",6,0.574,1.709,169.13,4,Limit,618,4
+product-category-selectivity,large,category_index,"{""selectivity_preset"": ""narrow""}",7,0.505,1.807,157.87,4,Limit,618,4
+product-category-selectivity,large,category_index,"{""selectivity_preset"": ""narrow""}",8,0.461,1.831,148.13,4,Limit,618,4
+product-category-selectivity,large,category_index,"{""selectivity_preset"": ""narrow""}",9,0.524,1.674,148.06,4,Limit,618,4
+product-category-selectivity,large,category_index,"{""selectivity_preset"": ""narrow""}",10,0.625,1.871,147.14,4,Limit,618,4
+product-category-selectivity,large,baseline,"{""selectivity_preset"": ""broad""}",1,0.297,16.161,86.39,3,Limit,688,0
+product-category-selectivity,large,baseline,"{""selectivity_preset"": ""broad""}",2,0.512,16.324,93.31,3,Limit,688,0
+product-category-selectivity,large,baseline,"{""selectivity_preset"": ""broad""}",3,0.327,17.798,105.1,3,Limit,688,0
+product-category-selectivity,large,baseline,"{""selectivity_preset"": ""broad""}",4,0.459,16.369,99.86,3,Limit,688,0
+product-category-selectivity,large,baseline,"{""selectivity_preset"": ""broad""}",5,0.474,16.885,91.94,3,Limit,688,0
+product-category-selectivity,large,baseline,"{""selectivity_preset"": ""broad""}",6,0.537,17.842,95.98,3,Limit,688,0
+product-category-selectivity,large,baseline,"{""selectivity_preset"": ""broad""}",7,0.519,18.903,101.23,3,Limit,688,0
+product-category-selectivity,large,baseline,"{""selectivity_preset"": ""broad""}",8,0.509,18.099,105.11,3,Limit,688,0
+product-category-selectivity,large,baseline,"{""selectivity_preset"": ""broad""}",9,0.622,19.947,107.57,3,Limit,688,0
+product-category-selectivity,large,baseline,"{""selectivity_preset"": ""broad""}",10,0.317,16.814,103.67,3,Limit,688,0
+product-category-selectivity,large,category_index,"{""selectivity_preset"": ""broad""}",1,0.498,13.898,159.7,4,Limit,637,39
+product-category-selectivity,large,category_index,"{""selectivity_preset"": ""broad""}",2,0.588,13.776,160.62,4,Limit,637,39
+product-category-selectivity,large,category_index,"{""selectivity_preset"": ""broad""}",3,0.476,13.857,163.95,4,Limit,637,39
+product-category-selectivity,large,category_index,"{""selectivity_preset"": ""broad""}",4,0.502,13.689,197.33,4,Limit,637,39
+product-category-selectivity,large,category_index,"{""selectivity_preset"": ""broad""}",5,0.482,13.292,166.87,4,Limit,637,39
+product-category-selectivity,large,category_index,"{""selectivity_preset"": ""broad""}",6,0.469,13.013,158.56,4,Limit,637,39
+product-category-selectivity,large,category_index,"{""selectivity_preset"": ""broad""}",7,0.49,12.982,160.5,4,Limit,637,39
+product-category-selectivity,large,category_index,"{""selectivity_preset"": ""broad""}",8,0.744,13.394,161.76,4,Limit,637,39
+product-category-selectivity,large,category_index,"{""selectivity_preset"": ""broad""}",9,0.654,13.813,161.45,4,Limit,637,39
+product-category-selectivity,large,category_index,"{""selectivity_preset"": ""broad""}",10,0.479,13.046,161.69,4,Limit,637,39
+order-summary-join,large,baseline,"{""order_status"": ""refunded""}",1,1.439,60.778,302.57,10,Sort,14682,0
+order-summary-join,large,baseline,"{""order_status"": ""refunded""}",2,1.358,62.149,305.91,10,Sort,14682,0
+order-summary-join,large,baseline,"{""order_status"": ""refunded""}",3,1.406,61.105,305.3,10,Sort,14682,0
+order-summary-join,large,baseline,"{""order_status"": ""refunded""}",4,1.706,61.818,305.06,10,Sort,14682,0
+order-summary-join,large,baseline,"{""order_status"": ""refunded""}",5,1.357,60.064,303.72,10,Sort,14682,0
+order-summary-join,large,baseline,"{""order_status"": ""refunded""}",6,1.365,60.708,299.94,10,Sort,14682,0
+order-summary-join,large,baseline,"{""order_status"": ""refunded""}",7,1.228,60.583,302.32,10,Sort,14682,0
+order-summary-join,large,baseline,"{""order_status"": ""refunded""}",8,1.238,62.189,304.28,10,Sort,14682,0
+order-summary-join,large,baseline,"{""order_status"": ""refunded""}",9,1.25,63.19,301.82,10,Sort,14682,0
+order-summary-join,large,baseline,"{""order_status"": ""refunded""}",10,1.201,61.027,296.95,10,Sort,14682,0
+order-summary-join,large,join_fk_indexes,"{""order_status"": ""refunded""}",1,1.848,55.403,672.38,11,Sort,14174,9
+order-summary-join,large,join_fk_indexes,"{""order_status"": ""refunded""}",2,2.167,55.775,696.42,11,Sort,14174,9
+order-summary-join,large,join_fk_indexes,"{""order_status"": ""refunded""}",3,1.771,54.301,643.78,11,Sort,14174,9
+order-summary-join,large,join_fk_indexes,"{""order_status"": ""refunded""}",4,1.971,55.352,679.8,11,Sort,14174,9
+order-summary-join,large,join_fk_indexes,"{""order_status"": ""refunded""}",5,1.851,54.01,674.03,11,Sort,14174,9
+order-summary-join,large,join_fk_indexes,"{""order_status"": ""refunded""}",6,1.925,56.646,691.27,11,Sort,14174,9
+order-summary-join,large,join_fk_indexes,"{""order_status"": ""refunded""}",7,1.979,61.05,688.19,11,Sort,14174,9
+order-summary-join,large,join_fk_indexes,"{""order_status"": ""refunded""}",8,3.602,66.29,796.03,11,Sort,14174,9
+order-summary-join,large,join_fk_indexes,"{""order_status"": ""refunded""}",9,1.83,53.197,661.38,11,Sort,14174,9
+order-summary-join,large,join_fk_indexes,"{""order_status"": ""refunded""}",10,1.799,55.466,666.26,11,Sort,14174,9
