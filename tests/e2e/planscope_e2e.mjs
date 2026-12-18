@@ -16,16 +16,17 @@ async function main() {
   const page = await context.newPage();
 
   try {
-    console.log('1. Loading QueryAtlas Overview & Interactive Experiment...');
+    console.log('1. Loading QueryAtlas Overview...');
     await page.goto(BASE_URL, { waitUntil: 'networkidle' });
     await page.getByText(/PG 16\.4 · LIVE SANDBOX/i).waitFor({ timeout: 10000 });
-    await page.getByText(/Interactive Experiment Preview/i).waitFor({ timeout: 10000 });
+    await page.getByText(/Read the shape/i).waitFor({ timeout: 10000 });
 
-    console.log('2. Starting Interactive Experiment -> Query Lab + Walkthrough...');
-    await page.getByRole('button', { name: /Start interactive experiment/i }).click();
+    console.log('2. Starting Guided Demo -> Query Lab + Spotlight Walkthrough...');
+    await page.getByRole('button', { name: /Open scenario/i }).first().click();
     await page.waitForURL(/\/lab/, { timeout: 10000 });
     await page.getByTestId('run-status-chip').filter({ hasText: 'Complete' }).waitFor({ timeout: 25000 });
-    await page.getByRole('region', { name: /Guided plan walkthrough/i }).waitFor({ timeout: 5000 });
+    await page.getByRole('dialog', { name: /Guided plan walkthrough spotlight/i }).waitFor({ timeout: 5000 });
+    await page.getByRole('button', { name: 'Exit walkthrough' }).click();
 
     console.log('3. Inspecting Seq Scan plan node...');
     await page.getByText('Seq Scan').first().click();
