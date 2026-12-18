@@ -21,9 +21,9 @@
   --radius-pill: 9999px;
 
   /* Layout dimensions */
-  --topbar-height: 58px;
-  --sidebar-collapsed: 68px;
-  --sidebar-expanded: 224px;
+  --topbar-height: 54px;
+  --sidebar-collapsed: 58px;
+  --sidebar-expanded: 184px;
 
   /* Transitions */
   --transition-fast: 140ms cubic-bezier(0.2, 0.8, 0.2, 1);

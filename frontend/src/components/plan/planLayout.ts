@@ -7,6 +7,7 @@ export type HighlightMode = 'selected_path' | 'estimate_mismatch' | 'loops' | 's
 
 export interface PlanFlowNodeData extends Record<string, unknown> {
   planNode: PlanNode;
+  rootTotalTimeMs: number | null;
   insights: PlanInsight[];
   isSelected: boolean;
   isHighlighted: boolean;
@@ -18,10 +19,10 @@ export interface PlanFlowNodeData extends Record<string, unknown> {
   onToggleCollapse: (nodeId: string) => void;
 }
 
-const NODE_WIDTH = 252;
-const NODE_HEIGHT = 112;
-const H_GAP = 42;
-const V_GAP = 64;
+const NODE_WIDTH = 268;
+const NODE_HEIGHT = 128;
+const H_GAP = 48;
+const V_GAP = 72;
 
 interface LayoutTreeItem {
   planNode: PlanNode;
@@ -102,6 +103,11 @@ export function buildPlanFlowGraph(options: {
   const nodes: Node<PlanFlowNodeData>[] = [];
   const edges: Edge[] = [];
 
+  const rootTotalTimeMs =
+    typeof options.root.actualTotalTimeMs === 'number' && options.root.actualTotalTimeMs > 0
+      ? options.root.actualTotalTimeMs
+      : null;
+
   function walk(item: LayoutTreeItem) {
     const pn = item.planNode;
     const insights = deriveNodeInsights(pn, allNodes);
@@ -133,6 +139,7 @@ export function buildPlanFlowGraph(options: {
       position: { x: item.x, y: item.y },
       data: {
         planNode: pn,
+        rootTotalTimeMs,
         insights,
         isSelected,
         isHighlighted: matchesHighlightMode,
@@ -160,11 +167,11 @@ export function buildPlanFlowGraph(options: {
         source: pn.id,
         target: child.planNode.id,
         type: 'smoothstep',
-        animated: false,
+        animated: Boolean(childOnPath),
         style: {
           stroke: childOnPath ? 'var(--accent-primary)' : 'var(--border-strong)',
-          strokeWidth: childOnPath ? 2.2 : 1.5,
-          opacity: options.selectedNodeId && !childOnPath ? 0.35 : 0.9,
+          strokeWidth: childOnPath ? 2.4 : 1.5,
+          opacity: options.selectedNodeId && !childOnPath ? 0.32 : 0.92,
         },
       });
       walk(child);

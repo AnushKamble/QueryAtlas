@@ -1,9 +1,9 @@
 .plan-node {
-  width: 252px;
+  width: 268px;
   background: var(--bg-surface);
   border: 1px solid var(--border-default);
-  border-radius: var(--radius-md);
-  padding: 10px 12px 10px 14px;
+  border-radius: var(--radius-lg);
+  overflow: hidden;
   position: relative;
   box-shadow: var(--shadow-sm);
   transition:
@@ -13,40 +13,44 @@
     transform var(--transition-fast);
   cursor: pointer;
   text-align: left;
+  animation: fadeSlideIn 200ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
 
-.plan-node::before {
-  content: '';
-  position: absolute;
-  left: 0;
-  top: 6px;
-  bottom: 6px;
-  width: 3px;
-  border-radius: 0 3px 3px 0;
-  background: var(--op-other);
+.plan-node-top-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 9px 12px;
+  background: var(--bg-elevated);
+  border-bottom: 1px solid var(--border-subtle);
+  border-left: 4px solid var(--op-other);
 }
 
-.plan-node[data-family='scan']::before {
-  background: var(--op-scan);
+.plan-node[data-family='scan'] .plan-node-top-strip {
+  border-left-color: var(--op-scan);
+  background: linear-gradient(90deg, rgba(56, 189, 248, 0.11) 0%, var(--bg-elevated) 70%);
 }
 
-.plan-node[data-family='join']::before {
-  background: var(--op-join);
+.plan-node[data-family='join'] .plan-node-top-strip {
+  border-left-color: var(--op-join);
+  background: linear-gradient(90deg, rgba(129, 140, 248, 0.12) 0%, var(--bg-elevated) 70%);
 }
 
-.plan-node[data-family='sort_agg']::before {
-  background: var(--op-sort);
+.plan-node[data-family='sort_agg'] .plan-node-top-strip {
+  border-left-color: var(--op-sort);
+  background: linear-gradient(90deg, rgba(192, 132, 252, 0.12) 0%, var(--bg-elevated) 70%);
 }
 
 .plan-node:hover {
   border-color: var(--border-strong);
-  transform: translateY(-1px);
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-md);
 }
 
 .plan-node.selected {
   border-color: var(--accent-primary);
   box-shadow: 0 0 0 2px var(--accent-primary-dim), var(--shadow-md);
-  background: var(--bg-elevated);
 }
 
 .plan-node.highlighted:not(.selected) {
@@ -54,37 +58,71 @@
 }
 
 .plan-node.search-match {
-  border-color: var(--accent-secondary);
-  box-shadow: 0 0 0 2px var(--accent-secondary-dim);
+  border-color: var(--status-caution);
+  box-shadow: 0 0 0 2px var(--status-caution-dim);
 }
 
 .plan-node.dimmed {
-  opacity: 0.42;
+  opacity: 0.38;
 }
 
-.plan-node-header {
+.plan-node-title-row {
   display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 8px;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+
+.plan-node-family-icon {
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-default);
+  color: var(--op-other);
+}
+
+.plan-node[data-family='scan'] .plan-node-family-icon {
+  color: var(--op-scan);
+  border-color: rgba(56, 189, 248, 0.35);
+}
+
+.plan-node[data-family='join'] .plan-node-family-icon {
+  color: var(--op-join);
+  border-color: rgba(129, 140, 248, 0.35);
+}
+
+.plan-node[data-family='sort_agg'] .plan-node-family-icon {
+  color: var(--op-sort);
+  border-color: rgba(192, 132, 252, 0.35);
 }
 
 .plan-node-title {
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 700;
   color: var(--text-primary);
-  line-height: 1.25;
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.plan-node-body {
+  padding: 9px 12px 10px 12px;
 }
 
 .plan-node-subtitle {
   font-family: var(--font-mono);
   font-size: 11px;
   color: var(--text-secondary);
-  margin-top: 2px;
+  margin-bottom: 8px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  max-width: 190px;
 }
 
 .plan-node-collapse-btn {
@@ -93,12 +131,13 @@
   justify-content: center;
   width: 22px;
   height: 22px;
-  border-radius: 5px;
+  border-radius: 6px;
   border: 1px solid var(--border-default);
-  background: var(--bg-elevated);
+  background: var(--bg-surface);
   color: var(--text-secondary);
   cursor: pointer;
   flex-shrink: 0;
+  transition: background var(--transition-fast), color var(--transition-fast);
 }
 
 .plan-node-collapse-btn:hover {
@@ -109,17 +148,14 @@
 .plan-node-metrics {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 6px;
-  margin-top: 8px;
-  padding-top: 8px;
-  border-top: 1px solid var(--border-subtle);
+  gap: 8px;
 }
 
 .plan-node-metric-label {
   font-size: 10px;
   color: var(--text-muted);
   text-transform: uppercase;
-  letter-spacing: 0.03em;
+  letter-spacing: 0.04em;
 }
 
 .plan-node-metric-val {
@@ -127,22 +163,23 @@
   font-weight: 600;
   color: var(--text-primary);
   font-variant-numeric: tabular-nums;
+  margin-top: 1px;
 }
 
 .plan-node-chips {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px;
-  margin-top: 7px;
+  gap: 5px;
+  margin-top: 8px;
 }
 
 .plan-node-chip {
   display: inline-flex;
   align-items: center;
-  gap: 3px;
+  gap: 4px;
   font-size: 10px;
-  font-weight: 500;
-  padding: 1px 6px;
+  font-weight: 600;
+  padding: 2px 7px;
   border-radius: 4px;
   background: var(--bg-elevated);
   border: 1px solid var(--border-subtle);
@@ -151,12 +188,36 @@
 
 .plan-node-chip.caution {
   background: var(--status-caution-dim);
-  border-color: rgba(233, 181, 102, 0.35);
+  border-color: rgba(251, 191, 36, 0.35);
   color: var(--status-caution);
 }
 
 .plan-node-chip.info {
-  background: var(--accent-secondary-dim);
-  border-color: rgba(88, 199, 217, 0.3);
-  color: var(--accent-secondary);
+  background: var(--accent-primary-dim);
+  border-color: rgba(56, 189, 248, 0.32);
+  color: var(--accent-primary);
+}
+
+.plan-node-timebar-track {
+  height: 3px;
+  width: 100%;
+  background: var(--bg-input);
+}
+
+.plan-node-timebar-fill {
+  height: 100%;
+  background: var(--op-other);
+  transition: width var(--transition-med);
+}
+
+.plan-node[data-family='scan'] .plan-node-timebar-fill {
+  background: var(--op-scan);
+}
+
+.plan-node[data-family='join'] .plan-node-timebar-fill {
+  background: var(--op-join);
+}
+
+.plan-node[data-family='sort_agg'] .plan-node-timebar-fill {
+  background: var(--op-sort);
 }

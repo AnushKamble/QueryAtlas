@@ -408,27 +408,32 @@ export function QueryLabPage() {
 
       {/* Main 3-column workbench */}
       <div className={`lab-workspace ${!inspectorOpen ? 'inspector-collapsed' : ''}`}>
-        {/* Left experiment control rail */}
+        {/* Left column: SQL Template Box + Experiment Controls */}
         <aside
           className={`lab-left-rail ${controlsDrawerOpen ? 'drawer-open' : ''}`}
-          aria-label="Experiment controls"
+          aria-label="SQL template and experiment controls"
         >
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <span style={{ fontWeight: 600, fontSize: 'var(--text-sm)' }}>Experiment Controls</span>
-            {controlsDrawerOpen && (
-              <button type="button" className="btn btn-ghost btn-sm" onClick={() => setControlsDrawerOpen(false)}>
-                Done
-              </button>
-            )}
-          </div>
+          <ScenarioSQLViewer
+            sql={scenarioDetail.sqlDisplay}
+            templateId={scenarioDetail.queryTemplateId}
+            whyThisQuery={scenarioDetail.whyThisQuery}
+            parametersDisplay={parameters}
+            defaultExpanded={true}
+            editorHeight={168}
+          />
 
-          {/* Scenario selector */}
-          <div>
-            <label htmlFor="scenario-select" className="control-section-label" style={{ display: 'block' }}>
-              Scenario
-            </label>
+          <div className="control-box">
+            <div className="control-box-header">
+              <span className="control-section-label">1. Scenario</span>
+              {controlsDrawerOpen && (
+                <button type="button" className="btn btn-ghost btn-sm" onClick={() => setControlsDrawerOpen(false)}>
+                  Done
+                </button>
+              )}
+            </div>
             <select
               id="scenario-select"
+              aria-label="Scenario"
               value={selectedScenarioId}
               onChange={(e) => handleScenarioChange(e.target.value)}
               style={{
@@ -451,7 +456,6 @@ export function QueryLabPage() {
               type="button"
               onClick={() => setShowLearnNotes((v) => !v)}
               style={{
-                marginTop: 8,
                 background: 'transparent',
                 border: 'none',
                 padding: 0,
@@ -461,6 +465,7 @@ export function QueryLabPage() {
                 fontSize: 'var(--text-xs)',
                 color: 'var(--accent-primary)',
                 cursor: 'pointer',
+                textAlign: 'left',
               }}
             >
               {showLearnNotes ? <ChevronDown size={13} /> : <ChevronRight size={13} />}
@@ -469,8 +474,9 @@ export function QueryLabPage() {
 
             {showLearnNotes && (
               <ul
+                className="animate-in"
                 style={{
-                  margin: '6px 0 0 0',
+                  margin: 0,
                   paddingLeft: 16,
                   fontSize: 'var(--text-xs)',
                   color: 'var(--text-secondary)',
@@ -486,9 +492,13 @@ export function QueryLabPage() {
             )}
           </div>
 
-          {/* Dataset scale */}
-          <div>
-            <div className="control-section-label">Dataset Scale</div>
+          <div className="control-box">
+            <div className="control-box-header">
+              <span className="control-section-label">2. Dataset Scale</span>
+              <span className="badge mono" style={{ fontSize: 10 }}>
+                {activeScaleInfo.shortLabel}
+              </span>
+            </div>
             <div className="segmented-group" role="group" aria-label="Dataset scale">
               {scenarioDetail.supportedScales.map((sc) => {
                 const info = scenarioDetail.scaleDetails[sc];
@@ -505,7 +515,7 @@ export function QueryLabPage() {
                 );
               })}
             </div>
-            <div style={{ marginTop: 6, fontSize: 'var(--text-xs)', color: 'var(--text-secondary)' }}>
+            <div style={{ fontSize: 'var(--text-xs)', color: 'var(--text-secondary)', display: 'flex', flexDirection: 'column', gap: 3 }}>
               {Object.entries(activeScaleInfo.tableRowCounts).map(([tbl, count]) => (
                 <div key={tbl} style={{ display: 'flex', justifyContent: 'space-between' }}>
                   <span className="mono">{tbl}</span>
@@ -515,10 +525,11 @@ export function QueryLabPage() {
             </div>
           </div>
 
-          {/* Index configuration */}
-          <div>
-            <div className="control-section-label">Index Configuration</div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+          <div className="control-box">
+            <div className="control-box-header">
+              <span className="control-section-label">3. Index Profile</span>
+            </div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 7 }}>
               {scenarioDetail.indexProfiles.map((prof) => {
                 const selected = indexProfile === prof.id;
                 return (
@@ -532,8 +543,9 @@ export function QueryLabPage() {
                       padding: '8px 10px',
                       borderRadius: 'var(--radius-md)',
                       border: `1px solid ${selected ? 'var(--accent-primary)' : 'var(--border-default)'}`,
-                      background: selected ? 'var(--accent-primary-dim)' : 'var(--bg-surface)',
+                      background: selected ? 'var(--accent-primary-dim)' : 'var(--bg-elevated)',
                       cursor: 'pointer',
+                      transition: 'border-color var(--transition-fast), background var(--transition-fast)',
                     }}
                   >
                     <div style={{ fontSize: 'var(--text-xs)', fontWeight: 600, color: 'var(--text-primary)' }}>
@@ -550,7 +562,7 @@ export function QueryLabPage() {
               <pre
                 className="mono"
                 style={{
-                  margin: '8px 0 0 0',
+                  margin: 0,
                   padding: 8,
                   borderRadius: 'var(--radius-sm)',
                   background: 'var(--bg-input)',
@@ -566,10 +578,11 @@ export function QueryLabPage() {
             )}
           </div>
 
-          {/* Validated parameters */}
           {scenarioDetail.parameters.length > 0 && (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-              <div className="control-section-label">Validated Parameters</div>
+            <div className="control-box">
+              <div className="control-box-header">
+                <span className="control-section-label">4. Parameters</span>
+              </div>
               {scenarioDetail.parameters.map((param) => (
                 <div key={param.key}>
                   <label
@@ -602,8 +615,7 @@ export function QueryLabPage() {
             </div>
           )}
 
-          {/* Optional experiment note */}
-          <div>
+          <div className="control-box">
             <label htmlFor="experiment-note" className="control-section-label" style={{ display: 'block' }}>
               Experiment Note (optional)
             </label>
@@ -627,23 +639,25 @@ export function QueryLabPage() {
           </div>
         </aside>
 
-        {/* Center SQL + Plan Explorer */}
-        <section className="lab-center" aria-label="Query and execution plan">
+        {/* Center: Dedicated 100% to Plan Tree, Metrics & Charts, Raw JSON */}
+        <section className="lab-center" aria-label="Execution plan and metrics">
           <div className="lab-center-scroll">
             {isStale && (
               <div
                 role="status"
                 data-testid="stale-config-banner"
+                className="animate-in"
                 style={{
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'space-between',
                   gap: 10,
-                  padding: '8px 12px',
+                  padding: '9px 14px',
                   borderRadius: 'var(--radius-md)',
                   background: 'var(--status-caution-dim)',
-                  border: '1px solid rgba(233, 181, 102, 0.4)',
+                  border: '1px solid rgba(251, 191, 36, 0.4)',
                   fontSize: 'var(--text-xs)',
+                  flexShrink: 0,
                 }}
               >
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
@@ -669,13 +683,6 @@ export function QueryLabPage() {
                 onAction={() => executeScenario()}
               />
             )}
-
-            <ScenarioSQLViewer
-              sql={scenarioDetail.sqlDisplay}
-              templateId={scenarioDetail.queryTemplateId}
-              whyThisQuery={scenarioDetail.whyThisQuery}
-              parametersDisplay={parameters}
-            />
 
             {/* Plan Explorer panel */}
             <div className="surface-card lab-plan-panel">
