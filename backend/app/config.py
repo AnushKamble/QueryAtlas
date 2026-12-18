@@ -14,6 +14,7 @@ class Settings(BaseSettings):
 
     postgres_host: str = "localhost"
     postgres_port: int = 5432
+    postgres_sslmode: str = ""
 
     postgres_meta_db: str = "planscope_meta"
     postgres_meta_user: str = "planscope_meta_app"
@@ -32,24 +33,28 @@ class Settings(BaseSettings):
     cors_origins: str = "http://localhost:5173,http://localhost:8080"
 
     @property
+    def _ssl_suffix(self) -> str:
+        return f"?sslmode={self.postgres_sslmode}" if self.postgres_sslmode else ""
+
+    @property
     def meta_dsn(self) -> str:
         return (
             f"postgresql://{self.postgres_meta_user}:{self.postgres_meta_password}"
-            f"@{self.postgres_host}:{self.postgres_port}/{self.postgres_meta_db}"
+            f"@{self.postgres_host}:{self.postgres_port}/{self.postgres_meta_db}{self._ssl_suffix}"
         )
 
     @property
     def lab_admin_dsn(self) -> str:
         return (
             f"postgresql://{self.postgres_admin_user}:{self.postgres_admin_password}"
-            f"@{self.postgres_host}:{self.postgres_port}/{self.postgres_lab_db}"
+            f"@{self.postgres_host}:{self.postgres_port}/{self.postgres_lab_db}{self._ssl_suffix}"
         )
 
     @property
     def lab_runner_dsn(self) -> str:
         return (
             f"postgresql://{self.postgres_runner_user}:{self.postgres_runner_password}"
-            f"@{self.postgres_host}:{self.postgres_port}/{self.postgres_lab_db}"
+            f"@{self.postgres_host}:{self.postgres_port}/{self.postgres_lab_db}{self._ssl_suffix}"
         )
 
     @property
