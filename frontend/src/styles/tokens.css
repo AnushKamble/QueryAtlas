@@ -1,0 +1,128 @@
+/* PlanScope Design Tokens — 03_VISUAL_DESIGN_SYSTEM_AND_REFERENCES.md */
+
+:root {
+  /* Fonts */
+  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+  /* Type scale */
+  --text-xs: 0.75rem;     /* 12px */
+  --text-sm: 0.8125rem;   /* 13px */
+  --text-base: 0.875rem;  /* 14px */
+  --text-md: 1rem;        /* 16px */
+  --text-lg: 1.25rem;     /* 20px */
+  --text-xl: 1.5rem;      /* 24px */
+  --text-2xl: 1.875rem;   /* 30px */
+
+  /* Radii */
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-pill: 9999px;
+
+  /* Layout dimensions */
+  --topbar-height: 56px;
+  --sidebar-collapsed: 68px;
+  --sidebar-expanded: 220px;
+
+  /* Transitions */
+  --transition-fast: 140ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  --transition-med: 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+
+  /* Dark palette (default) */
+  --bg-app: #0b0e14;
+  --bg-sidebar: #10151f;
+  --bg-surface: #151c28;
+  --bg-elevated: #1b2533;
+  --bg-hover: #212d3d;
+  --bg-input: #0e131b;
+  --bg-canvas: #0d1118;
+
+  --border-subtle: #222d3d;
+  --border-default: #2a3647;
+  --border-strong: #3b4b63;
+
+  --text-primary: #e8edf5;
+  --text-secondary: #a4b0c0;
+  --text-muted: #748195;
+
+  --accent-primary: #7c9cff;
+  --accent-primary-dim: rgba(124, 156, 255, 0.14);
+  --accent-primary-border: rgba(124, 156, 255, 0.42);
+  --accent-secondary: #58c7d9;
+  --accent-secondary-dim: rgba(88, 199, 217, 0.12);
+
+  --status-success: #48c9a0;
+  --status-success-dim: rgba(72, 201, 160, 0.14);
+  --status-caution: #e9b566;
+  --status-caution-dim: rgba(233, 181, 102, 0.14);
+  --status-error: #f07878;
+  --status-error-dim: rgba(240, 120, 120, 0.14);
+
+  /* Operator family accents (neutral, never "good/bad") */
+  --op-scan: #58c7d9;
+  --op-join: #7c9cff;
+  --op-sort: #a78bfa;
+  --op-other: #8b9bb4;
+
+  --shadow-sm: 0 2px 6px rgba(0, 0, 0, 0.25);
+  --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.38);
+}
+
+[data-theme='light'] {
+  --bg-app: #f5f7fa;
+  --bg-sidebar: #edf1f7;
+  --bg-surface: #ffffff;
+  --bg-elevated: #f8fafc;
+  --bg-hover: #e8eef6;
+  --bg-input: #ffffff;
+  --bg-canvas: #f1f5f9;
+
+  --border-subtle: #e2e8f0;
+  --border-default: #cbd5e1;
+  --border-strong: #94a3b8;
+
+  --text-primary: #0f172a;
+  --text-secondary: #475569;
+  --text-muted: #64748b;
+
+  --accent-primary: #4f6ef7;
+  --accent-primary-dim: rgba(79, 110, 247, 0.1);
+  --accent-primary-border: rgba(79, 110, 247, 0.45);
+  --accent-secondary: #0891b2;
+  --accent-secondary-dim: rgba(8, 145, 178, 0.1);
+
+  --status-success: #0d9488;
+  --status-success-dim: rgba(13, 148, 136, 0.12);
+  --status-caution: #d97706;
+  --status-caution-dim: rgba(217, 119, 6, 0.12);
+  --status-error: #dc2626;
+  --status-error-dim: rgba(220, 38, 38, 0.12);
+
+  --op-scan: #0891b2;
+  --op-join: #4f6ef7;
+  --op-sort: #7c3aed;
+  --op-other: #64748b;
+
+  --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.08);
+  --shadow-md: 0 6px 20px rgba(15, 23, 42, 0.12);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+[data-reduced-motion='true'] *,
+[data-reduced-motion='true'] *::before,
+[data-reduced-motion='true'] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+}
