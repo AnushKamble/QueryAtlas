@@ -117,10 +117,23 @@ def match_plan_nodes(left_root: PlanNode, right_root: PlanNode) -> list[NodeMatc
 def build_comparison(left: RunResponse, right: RunResponse) -> ComparisonResponse:
     same_scenario = left.scenario_id == right.scenario_id
     same_scale = left.dataset.scale == right.dataset.scale
+    same_seed = left.dataset.seed == right.dataset.seed
+    same_gen_ver = left.dataset.generator_version == right.dataset.generator_version
+    same_tpl_ver = (
+        left.query.template_id == right.query.template_id
+        and left.query.template_version == right.query.template_version
+    )
     same_pg = left.postgres.version == right.postgres.version
     same_params = json.dumps(left.query.parameters_display, sort_keys=True) == json.dumps(
         right.query.parameters_display, sort_keys=True
     )
+
+    l_sb = left.environment.shared_buffers
+    r_sb = right.environment.shared_buffers
+    l_wm = left.environment.work_mem
+    r_wm = right.environment.work_mem
+    settings_known = all(v is not None and v != "" for v in (l_sb, r_sb, l_wm, r_wm))
+    same_pg_settings = settings_known and (l_sb == r_sb) and (l_wm == r_wm)
 
     warnings: list[str] = []
     if not same_scenario:
@@ -129,10 +142,39 @@ def build_comparison(left: RunResponse, right: RunResponse) -> ComparisonRespons
         warnings.append(
             f"Dataset scales differ ({left.dataset.scale} vs {right.dataset.scale}). Row counts and timings are not directly comparable."
         )
+    if not same_seed:
+        warnings.append(
+            f"Dataset seeds differ ({left.dataset.seed} vs {right.dataset.seed}). Data distributions may not match."
+        )
+    if not same_gen_ver:
+        warnings.append(
+            f"Generator versions differ ({left.dataset.generator_version} vs {right.dataset.generator_version})."
+        )
+    if not same_tpl_ver:
+        warnings.append(
+            f"Query template versions differ ({left.query.template_id}@{left.query.template_version} vs {right.query.template_id}@{right.query.template_version})."
+        )
     if not same_pg:
         warnings.append(f"PostgreSQL versions differ ({left.postgres.version} vs {right.postgres.version}).")
+    if not settings_known:
+        warnings.append("PostgreSQL memory settings (shared_buffers / work_mem) are unknown for one or both runs.")
+    elif not same_pg_settings:
+        warnings.append(
+            f"PostgreSQL memory settings differ (shared_buffers: {l_sb} vs {r_sb}; work_mem: {l_wm} vs {r_wm})."
+        )
     if not same_params:
         warnings.append("Query parameter presets differ between the two runs.")
+
+    controlled_comparable = (
+        same_scenario
+        and same_scale
+        and same_seed
+        and same_gen_ver
+        and same_tpl_ver
+        and same_pg
+        and same_pg_settings
+        and same_params
+    )
 
     l_exec = left.metrics.execution_time_ms
     r_exec = right.metrics.execution_time_ms
@@ -167,9 +209,14 @@ def build_comparison(left: RunResponse, right: RunResponse) -> ComparisonRespons
         right_run=right,
         compatibility=ComparisonCompatibility(
             compatible=same_scenario and same_scale and same_params,
+            controlled_comparable=controlled_comparable,
             same_scenario=same_scenario,
             same_scale=same_scale,
+            same_seed=same_seed,
+            same_generator_version=same_gen_ver,
+            same_template_version=same_tpl_ver,
             same_pg_version=same_pg,
+            same_pg_settings=same_pg_settings,
             same_parameters=same_params,
             warnings=warnings,
         ),

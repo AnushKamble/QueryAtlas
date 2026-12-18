@@ -328,7 +328,11 @@ export function ComparePage() {
                 rightVal={formatMs(comparison.right_run.metrics.execution_time_ms)}
                 deltaLabel={
                   comparison.metric_deltas.execution_time_delta_ms !== null
-                    ? `${comparison.metric_deltas.execution_time_delta_ms > 0 ? '+' : ''}${comparison.metric_deltas.execution_time_delta_ms} ms (${comparison.metric_deltas.execution_time_delta_pct ?? 0}%)`
+                    ? `${comparison.metric_deltas.execution_time_delta_ms > 0 ? '+' : ''}${comparison.metric_deltas.execution_time_delta_ms} ms${
+                        comparison.metric_deltas.execution_time_delta_pct !== null
+                          ? ` (${comparison.metric_deltas.execution_time_delta_pct}%)`
+                          : ' (pct n/a)'
+                      }`
                     : 'Not provided'
                 }
               />

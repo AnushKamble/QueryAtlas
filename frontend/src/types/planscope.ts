@@ -242,9 +242,14 @@ export interface ComparisonResponse {
   right_run: RunResponse;
   compatibility: {
     compatible: boolean;
+    controlled_comparable?: boolean;
     same_scenario: boolean;
     same_scale: boolean;
+    same_seed?: boolean;
+    same_generator_version?: boolean;
+    same_template_version?: boolean;
     same_pg_version: boolean;
+    same_pg_settings?: boolean;
     same_parameters: boolean;
     warnings: string[];
   };

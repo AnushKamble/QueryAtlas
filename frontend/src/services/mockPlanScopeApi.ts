@@ -200,9 +200,18 @@ export class MockPlanScopeApi implements PlanScopeApi {
 
     const sameScenario = left.scenario_id === right.scenario_id;
     const sameScale = left.dataset.scale === right.dataset.scale;
+    const sameSeed = left.dataset.seed === right.dataset.seed;
+    const sameGenVer = left.dataset.generator_version === right.dataset.generator_version;
+    const sameTplVer =
+      left.query.template_id === right.query.template_id &&
+      left.query.template_version === right.query.template_version;
     const samePgVersion = left.postgres.version === right.postgres.version;
     const sameParameters =
       JSON.stringify(left.query.parameters_display) === JSON.stringify(right.query.parameters_display);
+    const samePgSettings =
+      Boolean(left.environment.shared_buffers && right.environment.shared_buffers) &&
+      left.environment.shared_buffers === right.environment.shared_buffers &&
+      left.environment.work_mem === right.environment.work_mem;
 
     const warnings: string[] = [];
     if (!sameScenario) {
@@ -213,8 +222,24 @@ export class MockPlanScopeApi implements PlanScopeApi {
         `Dataset scales differ (${left.dataset.scale} vs ${right.dataset.scale}). Row counts and timings are not directly comparable.`,
       );
     }
+    if (!sameSeed) {
+      warnings.push(`Dataset seeds differ (${left.dataset.seed} vs ${right.dataset.seed}).`);
+    }
+    if (!sameGenVer) {
+      warnings.push(
+        `Generator versions differ (${left.dataset.generator_version} vs ${right.dataset.generator_version}).`,
+      );
+    }
+    if (!sameTplVer) {
+      warnings.push(
+        `Query template versions differ (${left.query.template_version} vs ${right.query.template_version}).`,
+      );
+    }
     if (!samePgVersion) {
       warnings.push(`PostgreSQL versions differ (${left.postgres.version} vs ${right.postgres.version}).`);
+    }
+    if (!samePgSettings) {
+      warnings.push('PostgreSQL memory settings differ or are unknown between runs.');
     }
     if (!sameParameters) {
       warnings.push('Query parameter presets differ between the two runs.');
@@ -266,9 +291,15 @@ export class MockPlanScopeApi implements PlanScopeApi {
       right_run: right,
       compatibility: {
         compatible: sameScenario && sameScale && sameParameters,
+        controlled_comparable:
+          sameScenario && sameScale && sameSeed && sameGenVer && sameTplVer && samePgVersion && samePgSettings && sameParameters,
         same_scenario: sameScenario,
         same_scale: sameScale,
+        same_seed: sameSeed,
+        same_generator_version: sameGenVer,
+        same_template_version: sameTplVer,
         same_pg_version: samePgVersion,
+        same_pg_settings: samePgSettings,
         same_parameters: sameParameters,
         warnings,
       },

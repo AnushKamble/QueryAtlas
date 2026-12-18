@@ -251,9 +251,14 @@ class NodeMatchPair(BaseModel):
 
 class ComparisonCompatibility(BaseModel):
     compatible: bool
+    controlled_comparable: bool = True
     same_scenario: bool
     same_scale: bool
+    same_seed: bool = True
+    same_generator_version: bool = True
+    same_template_version: bool = True
     same_pg_version: bool
+    same_pg_settings: bool = True
     same_parameters: bool
     warnings: list[str]
 
