@@ -26,8 +26,11 @@ const ScenarioSQLViewer = lazy(() =>
 );
 const PlanCanvas = lazy(() => import('../components/plan/PlanCanvas').then((m) => ({ default: m.PlanCanvas })));
 const PlanCharts = lazy(() => import('../components/metrics/PlanCharts').then((m) => ({ default: m.PlanCharts })));
+const DatasetScaleExplorer = lazy(() =>
+  import('../components/metrics/DatasetScaleExplorer').then((m) => ({ default: m.DatasetScaleExplorer })),
+);
 
-type CenterTab = 'plan' | 'metrics' | 'sql' | 'raw';
+type CenterTab = 'plan' | 'metrics' | 'scale' | 'sql' | 'raw';
 
 export function QueryLabPage() {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -611,6 +614,7 @@ export function QueryLabPage() {
                     [
                       { id: 'plan', label: 'Plan Explorer' },
                       { id: 'metrics', label: 'Performance' },
+                      { id: 'scale', label: 'Scale Explorer' },
                       { id: 'sql', label: 'SQL' },
                       { id: 'raw', label: 'Raw JSON' },
                     ] as const
@@ -656,7 +660,27 @@ export function QueryLabPage() {
               </div>
 
               <div style={{ flex: 1, minHeight: 0, overflow: centerTab === 'plan' ? 'hidden' : 'auto' }}>
-                {centerTab === 'sql' ? (
+                {centerTab === 'scale' ? (
+                  <Suspense fallback={<div style={{ padding: 24 }}><StatePanel variant="loading" title="Loading scale explorer..." description="Grouping measured runs across scales." /></div>}>
+                    <DatasetScaleExplorer
+                      scenario={scenarioDetail}
+                      parameters={parameters}
+                      activeRunId={currentRun?.run_id}
+                      running={runPhase === 'preparing' || runPhase === 'running'}
+                      onOpenRun={(runId) => navigate(`/lab?runId=${runId}`)}
+                      onRunConfig={(sc, prof) => {
+                        setScale(sc);
+                        setIndexProfile(prof);
+                        executeScenario({
+                          scenarioId: selectedScenarioId,
+                          scale: sc,
+                          indexProfile: prof,
+                          parameters,
+                        });
+                      }}
+                    />
+                  </Suspense>
+                ) : centerTab === 'sql' ? (
                   <div style={{ padding: 16 }}>
                     <Suspense fallback={<StatePanel variant="loading" compact title="Loading SQL viewer..." description="Preparing Monaco editor." />}>
                       <ScenarioSQLViewer
