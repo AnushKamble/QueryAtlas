@@ -1,0 +1,16 @@
+# Dependencies & build artifacts
+frontend/node_modules/
+frontend/dist/
+backend/__pycache__/
+backend/**/__pycache__/
+backend/.pytest_cache/
+*.pyc
+.venv/
+venv/
+
+# Local environment secrets
+.env
+
+# OS / Editor
+.DS_Store
+Thumbs.db
