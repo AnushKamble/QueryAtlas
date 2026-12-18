@@ -1,0 +1,55 @@
+databases:
+  - name: queryatlas-postgres
+    plan: free
+    postgresMajorVersion: "16"
+
+services:
+  - type: web
+    name: queryatlas-backend
+    runtime: docker
+    plan: free
+    rootDir: backend
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/v1/health
+    envVars:
+      - key: APP_ENV
+        value: production
+      - key: POSTGRES_HOST
+        fromDatabase:
+          name: queryatlas-postgres
+          property: host
+      - key: POSTGRES_PORT
+        fromDatabase:
+          name: queryatlas-postgres
+          property: port
+      - key: POSTGRES_META_PASSWORD
+        generateValue: true
+      - key: POSTGRES_ADMIN_PASSWORD
+        generateValue: true
+      - key: POSTGRES_RUNNER_PASSWORD
+        generateValue: true
+      - key: STATEMENT_TIMEOUT_MS
+        value: "4000"
+      - key: LOCK_TIMEOUT_MS
+        value: "1000"
+      - key: MAX_PLAN_JSON_BYTES
+        value: "2097152"
+      - key: CORS_ORIGINS
+        value: "*"
+
+  - type: web
+    name: queryatlas-frontend
+    runtime: static
+    rootDir: frontend
+    buildCommand: npm ci && VITE_USE_REAL_API=true VITE_API_BASE_URL="https://${BACKEND_HOST}/api/v1" npm run build
+    staticPublishPath: ./dist
+    envVars:
+      - key: BACKEND_HOST
+        fromService:
+          type: web
+          name: queryatlas-backend
+          property: host
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html
