@@ -17,7 +17,7 @@
 - [x] **Phase 4 — Interactive Overview** (`feat: build interactive QueryAtlas overview`)
   - Centered around one controlled interactive experiment (left controls, center mini plan, right metrics & explanation)
   - Conceptual scenario showcase + recent experiments
-- [ ] **Phase 5 — Query Lab visual workbench** (`feat: prioritize plan canvas in query lab`)
+- [x] **Phase 5 — Query Lab visual workbench** (`feat: prioritize plan canvas in query lab`)
   - Compact top configuration bar (scenario, scale, index profile, Run, Compare) + large plan canvas
   - Tabs: Plan Explorer, Performance, SQL, Raw JSON; synchronized graph & outline selection; responsive 320–1440px
 - [ ] **Phase 6 — Operator cards and contextual evidence** (`feat: add readable operator evidence and plan views`)

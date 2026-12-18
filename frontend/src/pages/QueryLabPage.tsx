@@ -3,8 +3,6 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   AlertTriangle,
   Check,
-  ChevronDown,
-  ChevronRight,
   Copy,
   GitCompare,
   Loader2,
@@ -12,7 +10,6 @@ import {
   PanelRight,
   Play,
   RotateCcw,
-  SlidersHorizontal,
 } from 'lucide-react';
 import { NodeInspector } from '../components/inspector/NodeInspector';
 import { DemoFixtureBanner } from '../components/ui/DemoFixtureBanner';
@@ -28,7 +25,7 @@ const ScenarioSQLViewer = lazy(() =>
 const PlanCanvas = lazy(() => import('../components/plan/PlanCanvas').then((m) => ({ default: m.PlanCanvas })));
 const PlanCharts = lazy(() => import('../components/metrics/PlanCharts').then((m) => ({ default: m.PlanCharts })));
 
-type CenterTab = 'plan' | 'metrics' | 'raw';
+type CenterTab = 'plan' | 'metrics' | 'sql' | 'raw';
 
 export function QueryLabPage() {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -50,10 +47,10 @@ export function QueryLabPage() {
     searchParams.get('profile') || 'baseline',
   );
   const [parameters, setParameters] = useState<Record<string, string>>({});
-  const [note, setNote] = useState('');
 
-  // Run state
+  // Run state (separates prepare errors vs execution errors)
   const [runPhase, setRunPhase] = useState<'idle' | 'preparing' | 'running' | 'completed' | 'error'>('idle');
+  const [errorStage, setErrorStage] = useState<'prepare' | 'execute' | null>(null);
   const [runError, setRunError] = useState<string | null>(null);
   const [currentRun, setCurrentRun] = useState<RunResponse | null>(null);
   const [previousRun, setPreviousRun] = useState<RunResponse | null>(null);
@@ -63,9 +60,7 @@ export function QueryLabPage() {
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
   const [centerTab, setCenterTab] = useState<CenterTab>('plan');
   const [inspectorOpen, setInspectorOpen] = useState(true);
-  const [controlsDrawerOpen, setControlsDrawerOpen] = useState(false);
   const [inspectorDrawerOpen, setInspectorDrawerOpen] = useState(false);
-  const [showLearnNotes, setShowLearnNotes] = useState(false);
   const [copiedJson, setCopiedJson] = useState(false);
 
   const currentConfigKey = useMemo(
@@ -75,7 +70,6 @@ export function QueryLabPage() {
 
   const isStale = Boolean(currentRun && lastRunConfigKey && lastRunConfigKey !== currentConfigKey);
 
-  // Load scenario list once
   useEffect(() => {
     let mounted = true;
     planScopeApi
@@ -91,40 +85,41 @@ export function QueryLabPage() {
     };
   }, []);
 
-  // Load scenario detail whenever selectedScenarioId changes
   useEffect(() => {
     let mounted = true;
-    setLoadingScenario(true);
-    setScenarioError(null);
+    const timer = setTimeout(() => {
+      if (!mounted) return;
+      setLoadingScenario(true);
+      setScenarioError(null);
 
-    planScopeApi
-      .getScenario(selectedScenarioId)
-      .then((detail) => {
-        if (!mounted) return;
-        setScenarioDetail(detail);
+      planScopeApi
+        .getScenario(selectedScenarioId)
+        .then((detail) => {
+          if (!mounted) return;
+          setScenarioDetail(detail);
 
-        const defaultParams: Record<string, string> = {};
-        for (const p of detail.parameters) {
-          defaultParams[p.key] = p.defaultValue;
-        }
-        setParameters(defaultParams);
+          const defaultParams: Record<string, string> = {};
+          for (const p of detail.parameters) {
+            defaultParams[p.key] = p.defaultValue;
+          }
+          setParameters(defaultParams);
 
-        // Ensure valid index profile for scenario
-        const validProfile = detail.indexProfiles.some((ip) => ip.id === indexProfile)
-          ? indexProfile
-          : detail.indexProfiles[0].id;
-        setIndexProfile(validProfile);
-
-        setLoadingScenario(false);
-      })
-      .catch((err) => {
-        if (!mounted) return;
-        setScenarioError(err instanceof Error ? err.message : 'Failed to load scenario.');
-        setLoadingScenario(false);
-      });
+          const validProfile = detail.indexProfiles.some((ip) => ip.id === indexProfile)
+            ? indexProfile
+            : detail.indexProfiles[0].id;
+          setIndexProfile(validProfile);
+          setLoadingScenario(false);
+        })
+        .catch((err) => {
+          if (!mounted) return;
+          setScenarioError(err instanceof Error ? err.message : 'Failed to load scenario.');
+          setLoadingScenario(false);
+        });
+    }, 0);
 
     return () => {
       mounted = false;
+      clearTimeout(timer);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedScenarioId]);
@@ -144,6 +139,7 @@ export function QueryLabPage() {
       const targetParams = overrideConfig?.parameters ?? parameters;
 
       setRunError(null);
+      setErrorStage(null);
       setRunPhase('preparing');
 
       try {
@@ -151,14 +147,20 @@ export function QueryLabPage() {
           dataset_scale: targetScale,
           index_profile: targetProfile,
         });
+      } catch (err) {
+        setRunPhase('error');
+        setErrorStage('prepare');
+        setRunError(err instanceof Error ? err.message : 'Sandbox preparation failed.');
+        return;
+      }
 
-        setRunPhase('running');
+      setRunPhase('running');
+      try {
         const result = await planScopeApi.runScenario({
           scenario_id: targetScenario,
           dataset_scale: targetScale,
           index_profile: targetProfile,
           parameters: targetParams,
-          note: note.trim() || undefined,
         });
 
         setCurrentRun((prev) => {
@@ -175,17 +177,30 @@ export function QueryLabPage() {
             parameters: targetParams,
           }),
         );
-        setSelectedNodeId(result.plan.root.id);
+
+        // Preserve node selection only if same path & nodeType exists in new run; otherwise default to root
+        setSelectedNodeId((prevId) => {
+          if (prevId && currentRun) {
+            const oldNode = findPlanNodeById(currentRun.plan.root, prevId);
+            const newNode = findPlanNodeById(result.plan.root, prevId);
+            if (oldNode && newNode && oldNode.nodeType === newNode.nodeType) {
+              return prevId;
+            }
+          }
+          return result.plan.root.id;
+        });
+
         setRunPhase('completed');
       } catch (err) {
         setRunPhase('error');
-        setRunError(err instanceof Error ? err.message : 'Scenario execution failed.');
+        setErrorStage('execute');
+        setRunError(err instanceof Error ? err.message : 'Query execution failed.');
       }
     },
-    [indexProfile, note, parameters, runPhase, scale, selectedScenarioId],
+    [currentRun, indexProfile, parameters, runPhase, scale, selectedScenarioId],
   );
 
-  // Auto-run if ?demo=1 or ?runId=...
+  // Auto-run if ?demo=1 or load saved ?runId=...
   useEffect(() => {
     const runId = searchParams.get('runId');
     if (runId) {
@@ -209,6 +224,8 @@ export function QueryLabPage() {
           setRunPhase('completed');
         })
         .catch((err) => {
+          setErrorStage('execute');
+          setRunPhase('error');
           setRunError(err instanceof Error ? err.message : 'Could not load requested run.');
         });
       return;
@@ -219,16 +236,18 @@ export function QueryLabPage() {
       for (const p of scenarioDetail.parameters) {
         demoParams[p.key] = p.defaultValue;
       }
-      executeScenario({
-        scenarioId: scenarioDetail.id,
-        scale,
-        indexProfile,
-        parameters: demoParams,
-      });
+      const timer = setTimeout(() => {
+        executeScenario({
+          scenarioId: scenarioDetail.id,
+          scale,
+          indexProfile,
+          parameters: demoParams,
+        });
+      }, 0);
+      return () => clearTimeout(timer);
     }
   }, [searchParams, scenarioDetail, currentRun, runPhase, executeScenario, scale, indexProfile]);
 
-  // Ctrl/Cmd + Enter to run
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
@@ -242,7 +261,7 @@ export function QueryLabPage() {
 
   const handleSelectNode = (nodeId: string | null) => {
     setSelectedNodeId(nodeId);
-    if (nodeId && window.innerWidth <= 1180) {
+    if (nodeId && window.innerWidth <= 1100) {
       setInspectorDrawerOpen(true);
     }
   };
@@ -261,7 +280,6 @@ export function QueryLabPage() {
       defaults[p.key] = p.defaultValue;
     }
     setParameters(defaults);
-    setNote('');
   };
 
   const handleCopyRawJson = async () => {
@@ -311,22 +329,20 @@ export function QueryLabPage() {
   }
 
   const activeScaleInfo = scenarioDetail.scaleDetails[scale];
-  const activeProfile = scenarioDetail.indexProfiles.find((p) => p.id === indexProfile) ?? scenarioDetail.indexProfiles[0];
-
   const statusChip =
     runPhase === 'preparing'
-      ? { label: 'Preparing dataset & index...', cls: 'badge-accent' }
+      ? { label: 'Preparing data & index...', cls: 'badge-accent' }
       : runPhase === 'running'
         ? { label: 'Running EXPLAIN ANALYZE...', cls: 'badge-accent' }
         : runPhase === 'error'
-          ? { label: 'Run error', cls: 'badge-error' }
+          ? { label: errorStage === 'prepare' ? 'Prepare error' : 'Execution error', cls: 'badge-error' }
           : currentRun
             ? { label: isStale ? 'Previous result (stale)' : 'Complete', cls: isStale ? 'badge-caution' : 'badge-success' }
             : { label: 'Ready', cls: '' };
 
   return (
     <div className="query-lab-root">
-      {/* Workbench header */}
+      {/* Compact Workbench Header */}
       <div className="lab-header">
         <div style={{ minWidth: 0 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
@@ -338,22 +354,10 @@ export function QueryLabPage() {
             </span>
             {currentRun?.isDemoFixture && <DemoFixtureBanner compact />}
           </div>
-          <div style={{ fontSize: 'var(--text-xs)', color: 'var(--text-secondary)', marginTop: 2 }}>
-            {scenarioDetail.learningObjective}
-          </div>
         </div>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
           <div className="mobile-lab-toggles">
-            <button
-              type="button"
-              className="btn btn-sm"
-              onClick={() => setControlsDrawerOpen((v) => !v)}
-              aria-label="Toggle experiment controls"
-            >
-              <SlidersHorizontal size={13} />
-              <span>Controls</span>
-            </button>
             <button
               type="button"
               className="btn btn-sm"
@@ -393,259 +397,117 @@ export function QueryLabPage() {
             ) : (
               <Play size={14} />
             )}
-            <span>{runPhase === 'preparing' ? 'Preparing...' : runPhase === 'running' ? 'Running...' : 'Run scenario'}</span>
+            <span>
+              {runPhase === 'preparing' ? 'Preparing...' : runPhase === 'running' ? 'Running...' : 'Run scenario'}
+            </span>
           </button>
 
           <button
             type="button"
             className="btn btn-ghost btn-icon"
             onClick={() => setInspectorOpen((v) => !v)}
-            title={inspectorOpen ? 'Collapse right inspector' : 'Expand right inspector'}
-            aria-label={inspectorOpen ? 'Collapse right inspector' : 'Expand right inspector'}
-            style={{ display: window.innerWidth > 1180 ? 'inline-flex' : 'none' }}
+            title={inspectorOpen ? 'Collapse inspector' : 'Expand inspector'}
+            aria-label={inspectorOpen ? 'Collapse inspector' : 'Expand inspector'}
+            style={{ display: window.innerWidth > 1100 ? 'inline-flex' : 'none' }}
           >
             {inspectorOpen ? <PanelRight size={16} /> : <PanelLeft size={16} />}
           </button>
         </div>
       </div>
 
-      {/* Main 3-column workbench */}
-      <div className={`lab-workspace ${!inspectorOpen ? 'inspector-collapsed' : ''}`}>
-        {/* Left column: SQL Template Box + Experiment Controls */}
-        <aside
-          className={`lab-left-rail ${controlsDrawerOpen ? 'drawer-open' : ''}`}
-          aria-label="SQL template and experiment controls"
-        >
-          <Suspense fallback={<div className="control-box" style={{ height: 180 }}>Loading SQL viewer...</div>}>
-            <ScenarioSQLViewer
-              sql={scenarioDetail.sqlDisplay}
-              templateId={scenarioDetail.queryTemplateId}
-              whyThisQuery={scenarioDetail.whyThisQuery}
-              parametersDisplay={parameters}
-              defaultExpanded={true}
-              editorHeight={168}
-            />
-          </Suspense>
+      {/* Compact Top Configuration Bar */}
+      <div className="lab-config-bar" role="region" aria-label="Experiment configuration">
+        <div className="lab-config-field" style={{ flex: '1 1 220px', maxWidth: 280 }}>
+          <label htmlFor="scenario-select" className="lab-config-label">
+            Scenario
+          </label>
+          <select
+            id="scenario-select"
+            className="lab-config-select"
+            value={selectedScenarioId}
+            onChange={(e) => handleScenarioChange(e.target.value)}
+          >
+            {scenarios.map((s) => (
+              <option key={s.id} value={s.id}>
+                {s.title}
+              </option>
+            ))}
+          </select>
+        </div>
 
-          <div className="control-box">
-            <div className="control-box-header">
-              <span className="control-section-label">1. Scenario</span>
-              {controlsDrawerOpen && (
-                <button type="button" className="btn btn-ghost btn-sm" onClick={() => setControlsDrawerOpen(false)}>
-                  Done
+        <div className="lab-config-field">
+          <span className="lab-config-label">Dataset Scale</span>
+          <div className="segmented-group" role="group" aria-label="Dataset scale">
+            {scenarioDetail.supportedScales.map((sc) => {
+              const info = scenarioDetail.scaleDetails[sc];
+              return (
+                <button
+                  key={sc}
+                  type="button"
+                  className={`segmented-btn ${scale === sc ? 'active' : ''}`}
+                  onClick={() => setScale(sc)}
+                  aria-pressed={scale === sc}
+                  title={info.description}
+                >
+                  {info.shortLabel}
                 </button>
-              )}
-            </div>
+              );
+            })}
+          </div>
+        </div>
+
+        <div className="lab-config-field" style={{ flex: '1 1 240px', maxWidth: 340 }}>
+          <label htmlFor="index-profile-select" className="lab-config-label">
+            Index Profile
+          </label>
+          <select
+            id="index-profile-select"
+            className="lab-config-select"
+            value={indexProfile}
+            onChange={(e) => setIndexProfile(e.target.value)}
+          >
+            {scenarioDetail.indexProfiles.map((prof) => (
+              <option key={prof.id} value={prof.id}>
+                {prof.label}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        {scenarioDetail.parameters.map((param) => (
+          <div key={param.key} className="lab-config-field" style={{ flex: '0 1 210px' }}>
+            <label htmlFor={`param-${param.key}`} className="lab-config-label">
+              {param.label}
+            </label>
             <select
-              id="scenario-select"
-              aria-label="Scenario"
-              value={selectedScenarioId}
-              onChange={(e) => handleScenarioChange(e.target.value)}
-              style={{
-                width: '100%',
-                padding: '7px 10px',
-                borderRadius: 'var(--radius-md)',
-                border: '1px solid var(--border-default)',
-                background: 'var(--bg-input)',
-                fontSize: 'var(--text-xs)',
-              }}
+              id={`param-${param.key}`}
+              className="lab-config-select"
+              value={parameters[param.key] ?? param.defaultValue}
+              onChange={(e) => setParameters((prev) => ({ ...prev, [param.key]: e.target.value }))}
             >
-              {scenarios.map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.title}
+              {param.options.map((opt) => (
+                <option key={opt.value} value={opt.value}>
+                  {opt.label}
                 </option>
               ))}
             </select>
-
-            <button
-              type="button"
-              onClick={() => setShowLearnNotes((v) => !v)}
-              style={{
-                background: 'transparent',
-                border: 'none',
-                padding: 0,
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: 4,
-                fontSize: 'var(--text-xs)',
-                color: 'var(--accent-primary)',
-                cursor: 'pointer',
-                textAlign: 'left',
-              }}
-            >
-              {showLearnNotes ? <ChevronDown size={13} /> : <ChevronRight size={13} />}
-              <span>What you will learn</span>
-            </button>
-
-            {showLearnNotes && (
-              <ul
-                className="animate-in"
-                style={{
-                  margin: 0,
-                  paddingLeft: 16,
-                  fontSize: 'var(--text-xs)',
-                  color: 'var(--text-secondary)',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  gap: 4,
-                }}
-              >
-                {scenarioDetail.whatYouWillLearn.map((item, idx) => (
-                  <li key={idx}>{item}</li>
-                ))}
-              </ul>
-            )}
           </div>
+        ))}
 
-          <div className="control-box">
-            <div className="control-box-header">
-              <span className="control-section-label">2. Dataset Scale</span>
-              <span className="badge mono" style={{ fontSize: 10 }}>
-                {activeScaleInfo.shortLabel}
-              </span>
-            </div>
-            <div className="segmented-group" role="group" aria-label="Dataset scale">
-              {scenarioDetail.supportedScales.map((sc) => {
-                const info = scenarioDetail.scaleDetails[sc];
-                return (
-                  <button
-                    key={sc}
-                    type="button"
-                    className={`segmented-btn ${scale === sc ? 'active' : ''}`}
-                    onClick={() => setScale(sc)}
-                    aria-pressed={scale === sc}
-                  >
-                    {info.shortLabel}
-                  </button>
-                );
-              })}
-            </div>
-            <div style={{ fontSize: 'var(--text-xs)', color: 'var(--text-secondary)', display: 'flex', flexDirection: 'column', gap: 3 }}>
-              {Object.entries(activeScaleInfo.tableRowCounts).map(([tbl, count]) => (
-                <div key={tbl} style={{ display: 'flex', justifyContent: 'space-between' }}>
-                  <span className="mono">{tbl}</span>
-                  <span className="mono tabular-nums">{count.toLocaleString()} rows</span>
-                </div>
-              ))}
-            </div>
-          </div>
+        <div
+          className="mono"
+          style={{ marginLeft: 'auto', fontSize: 11, color: 'var(--text-muted)', alignSelf: 'center' }}
+          title="Target table row counts for selected scale"
+        >
+          {Object.entries(activeScaleInfo.tableRowCounts)
+            .map(([t, c]) => `${t}: ${c.toLocaleString()}`)
+            .join(' · ')}
+        </div>
+      </div>
 
-          <div className="control-box">
-            <div className="control-box-header">
-              <span className="control-section-label">3. Index Profile</span>
-            </div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 7 }}>
-              {scenarioDetail.indexProfiles.map((prof) => {
-                const selected = indexProfile === prof.id;
-                return (
-                  <button
-                    key={prof.id}
-                    type="button"
-                    onClick={() => setIndexProfile(prof.id)}
-                    aria-pressed={selected}
-                    style={{
-                      textAlign: 'left',
-                      padding: '8px 10px',
-                      borderRadius: 'var(--radius-md)',
-                      border: `1px solid ${selected ? 'var(--accent-primary)' : 'var(--border-default)'}`,
-                      background: selected ? 'var(--accent-primary-dim)' : 'var(--bg-elevated)',
-                      cursor: 'pointer',
-                      transition: 'border-color var(--transition-fast), background var(--transition-fast)',
-                    }}
-                  >
-                    <div style={{ fontSize: 'var(--text-xs)', fontWeight: 600, color: 'var(--text-primary)' }}>
-                      {prof.label}
-                    </div>
-                    <div style={{ fontSize: 11, color: 'var(--text-secondary)', marginTop: 3 }}>
-                      {prof.expectedLesson}
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
-            {activeProfile.ddlPreview && (
-              <pre
-                className="mono"
-                style={{
-                  margin: 0,
-                  padding: 8,
-                  borderRadius: 'var(--radius-sm)',
-                  background: 'var(--bg-input)',
-                  border: '1px solid var(--border-subtle)',
-                  fontSize: 10.5,
-                  color: 'var(--text-secondary)',
-                  whiteSpace: 'pre-wrap',
-                  wordBreak: 'break-word',
-                }}
-              >
-                {activeProfile.ddlPreview}
-              </pre>
-            )}
-          </div>
-
-          {scenarioDetail.parameters.length > 0 && (
-            <div className="control-box">
-              <div className="control-box-header">
-                <span className="control-section-label">4. Parameters</span>
-              </div>
-              {scenarioDetail.parameters.map((param) => (
-                <div key={param.key}>
-                  <label
-                    htmlFor={`param-${param.key}`}
-                    style={{ display: 'block', fontSize: 'var(--text-xs)', fontWeight: 500, marginBottom: 4 }}
-                  >
-                    {param.label}
-                  </label>
-                  <select
-                    id={`param-${param.key}`}
-                    value={parameters[param.key] ?? param.defaultValue}
-                    onChange={(e) => setParameters((prev) => ({ ...prev, [param.key]: e.target.value }))}
-                    style={{
-                      width: '100%',
-                      padding: '6px 8px',
-                      borderRadius: 'var(--radius-md)',
-                      border: '1px solid var(--border-default)',
-                      background: 'var(--bg-input)',
-                      fontSize: 'var(--text-xs)',
-                    }}
-                  >
-                    {param.options.map((opt) => (
-                      <option key={opt.value} value={opt.value}>
-                        {opt.label}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              ))}
-            </div>
-          )}
-
-          <div className="control-box">
-            <label htmlFor="experiment-note" className="control-section-label" style={{ display: 'block' }}>
-              Experiment Note (optional)
-            </label>
-            <textarea
-              id="experiment-note"
-              rows={2}
-              maxLength={140}
-              value={note}
-              onChange={(e) => setNote(e.target.value)}
-              placeholder="e.g. Testing composite index at 100K..."
-              style={{
-                width: '100%',
-                padding: '6px 8px',
-                borderRadius: 'var(--radius-md)',
-                border: '1px solid var(--border-default)',
-                background: 'var(--bg-input)',
-                fontSize: 'var(--text-xs)',
-                resize: 'vertical',
-              }}
-            />
-          </div>
-        </aside>
-
-        {/* Center: Dedicated 100% to Plan Tree, Metrics & Charts, Raw JSON */}
-        <section className="lab-center" aria-label="Execution plan and metrics">
+      {/* Main Workspace: Large Plan Canvas + Collapsible Inspector */}
+      <div className={`lab-workspace ${!inspectorOpen ? 'inspector-collapsed' : ''}`}>
+        <section className="lab-center" aria-label="Execution plan explorer">
           <div className="lab-center-scroll">
             {isStale && (
               <div
@@ -657,10 +519,10 @@ export function QueryLabPage() {
                   alignItems: 'center',
                   justifyContent: 'space-between',
                   gap: 10,
-                  padding: '9px 14px',
+                  padding: '8px 14px',
                   borderRadius: 'var(--radius-md)',
                   background: 'var(--status-caution-dim)',
-                  border: '1px solid rgba(251, 191, 36, 0.4)',
+                  border: '1px solid rgba(232, 181, 104, 0.4)',
                   fontSize: 'var(--text-xs)',
                   flexShrink: 0,
                 }}
@@ -682,31 +544,33 @@ export function QueryLabPage() {
               <StatePanel
                 variant="error"
                 compact
-                title="Scenario run failed"
+                title={errorStage === 'prepare' ? 'Dataset preparation failed' : 'Query execution failed'}
                 description={runError}
                 actionLabel="Retry run"
                 onAction={() => executeScenario()}
               />
             )}
 
-            {/* Plan Explorer panel */}
             <div className="surface-card lab-plan-panel">
               <div
                 style={{
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'space-between',
-                  padding: '0 12px',
+                  padding: '0 14px',
                   borderBottom: '1px solid var(--border-subtle)',
                   background: 'var(--bg-surface)',
                   flexShrink: 0,
+                  flexWrap: 'wrap',
+                  gap: 8,
                 }}
               >
                 <div role="tablist" aria-label="Plan explorer views" style={{ display: 'flex', gap: 4 }}>
                   {(
                     [
-                      { id: 'plan', label: 'Plan Tree' },
-                      { id: 'metrics', label: 'Metrics & Charts' },
+                      { id: 'plan', label: 'Plan Explorer' },
+                      { id: 'metrics', label: 'Performance' },
+                      { id: 'sql', label: 'SQL' },
                       { id: 'raw', label: 'Raw JSON' },
                     ] as const
                   ).map((tab) => (
@@ -737,7 +601,7 @@ export function QueryLabPage() {
                 {currentRun && (
                   <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 'var(--text-xs)' }}>
                     <span className="mono" style={{ color: 'var(--text-muted)' }}>
-                      {currentRun.run_id}
+                      {currentRun.run_id} · {currentRun.dataset.scale} · {currentRun.configuration.index_profile}
                     </span>
                     <button
                       type="button"
@@ -751,7 +615,20 @@ export function QueryLabPage() {
               </div>
 
               <div style={{ flex: 1, minHeight: 0, overflow: centerTab === 'plan' ? 'hidden' : 'auto' }}>
-                {runPhase === 'preparing' || runPhase === 'running' ? (
+                {centerTab === 'sql' ? (
+                  <div style={{ padding: 16 }}>
+                    <Suspense fallback={<StatePanel variant="loading" compact title="Loading SQL viewer..." description="Preparing Monaco editor." />}>
+                      <ScenarioSQLViewer
+                        sql={scenarioDetail.sqlDisplay}
+                        templateId={scenarioDetail.queryTemplateId}
+                        whyThisQuery={scenarioDetail.whyThisQuery}
+                        parametersDisplay={parameters}
+                        defaultExpanded={true}
+                        editorHeight={260}
+                      />
+                    </Suspense>
+                  </div>
+                ) : runPhase === 'preparing' || runPhase === 'running' ? (
                   <div style={{ padding: 24 }}>
                     <StatePanel
                       variant="loading"
@@ -760,7 +637,7 @@ export function QueryLabPage() {
                           ? 'Preparing dataset & index profile...'
                           : 'Executing EXPLAIN (ANALYZE, BUFFERS, FORMAT JSON)...'
                       }
-                      description="Deterministic fixture adapter is generating the normalized execution plan."
+                      description="Executing curated read-only query against PostgreSQL sandbox."
                     />
                   </div>
                 ) : !currentRun ? (
@@ -768,7 +645,7 @@ export function QueryLabPage() {
                     <StatePanel
                       variant="empty"
                       title="Run scenario to generate a plan"
-                      description="Choose a dataset scale and index profile on the left, then click Run scenario to inspect the execution tree."
+                      description="Choose a dataset scale and index profile above, then click Run scenario to inspect the execution tree."
                       actionLabel="Run scenario"
                       onAction={() => executeScenario()}
                     />
@@ -786,7 +663,7 @@ export function QueryLabPage() {
                     <PlanCharts root={currentRun.plan.root} />
                   </Suspense>
                 ) : (
-                  <div style={{ padding: 12 }}>
+                  <div style={{ padding: 14 }}>
                     <div
                       style={{
                         display: 'flex',
@@ -796,7 +673,7 @@ export function QueryLabPage() {
                       }}
                     >
                       <span style={{ fontSize: 'var(--text-xs)', color: 'var(--text-secondary)' }}>
-                        Unmodified PostgreSQL EXPLAIN (ANALYZE, BUFFERS, VERBOSE, FORMAT JSON) output (Demo Fixture)
+                        Unmodified PostgreSQL EXPLAIN (ANALYZE, BUFFERS, VERBOSE, FORMAT JSON) output
                       </span>
                       <button type="button" className="btn btn-sm" onClick={handleCopyRawJson}>
                         {copiedJson ? <Check size={13} /> : <Copy size={13} />}
