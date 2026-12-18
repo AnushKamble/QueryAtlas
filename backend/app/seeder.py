@@ -1,9 +1,10 @@
 from __future__ import annotations
 
 import random
-import threading
+import time
+from contextlib import contextmanager
 from datetime import timedelta
-from typing import Iterable
+from typing import Iterable, Iterator
 
 from .config import Settings
 from .db import DatabasePools
@@ -11,7 +12,51 @@ from .errors import PlanScopeError
 from .scenarios import REFERENCE_END_TS, SCENARIO_REGISTRY, ServerScenarioConfig
 from .schemas import DatasetScale, PrepareScenarioResponse
 
-_prepare_lock = threading.Lock()
+# Documented PostgreSQL session advisory lock key for the single shared lab sandbox.
+# All prepare, reset, and execute paths coordinate via this key on planscope_lab.
+SANDBOX_ADVISORY_LOCK_KEY = 918273645
+
+
+@contextmanager
+def sandbox_advisory_lock(
+    pools: DatabasePools,
+    wait_timeout_s: float = 15.0,
+) -> Iterator:
+    """
+    Acquires a PostgreSQL session-level advisory lock on a dedicated lab_admin connection
+    and holds it across the entire prepare + read-only execute + metadata capture cycle.
+    Always unlocks in finally, even on query timeout or error.
+    """
+    deadline = time.monotonic() + wait_timeout_s
+    with pools.lab_admin_conn() as admin_conn:
+        acquired = False
+        while True:
+            with admin_conn.cursor() as cur:
+                cur.execute("SELECT pg_try_advisory_lock(%s) AS locked;", (SANDBOX_ADVISORY_LOCK_KEY,))
+                row = cur.fetchone()
+                acquired = bool(row and row["locked"])
+            admin_conn.commit()
+            if acquired:
+                break
+            if time.monotonic() >= deadline:
+                raise PlanScopeError(
+                    code="SANDBOX_BUSY",
+                    message="The shared PostgreSQL sandbox is currently busy with another experiment. Please retry shortly.",
+                    status_code=409,
+                )
+            time.sleep(0.05)
+
+        try:
+            yield admin_conn
+        finally:
+            try:
+                if not admin_conn.closed:
+                    admin_conn.rollback()
+                    with admin_conn.cursor() as cur:
+                        cur.execute("SELECT pg_advisory_unlock(%s);", (SANDBOX_ADVISORY_LOCK_KEY,))
+                    admin_conn.commit()
+            except Exception:
+                pass
 
 SCALE_COUNTS: dict[DatasetScale, dict[str, int]] = {
     "small": {"customers": 100, "orders": 1_000, "products": 1_000, "order_items": 3_000},
@@ -203,6 +248,46 @@ def get_actual_row_counts(conn, tables: Iterable[str]) -> dict[str, int]:
     return counts
 
 
+def _prepare_with_admin_conn(
+    conn,
+    settings: Settings,
+    cfg: ServerScenarioConfig,
+    scale: DatasetScale,
+    index_profile: str,
+    effective_seed: int,
+    force_reseed: bool = False,
+) -> PrepareScenarioResponse:
+    _ensure_lab_tables(conn)
+    state = _get_current_state(conn)
+    needs_seed = (
+        force_reseed
+        or state is None
+        or state["dataset_scale"] != scale
+        or int(state["seed"]) != effective_seed
+        or state["generator_version"] != settings.generator_version
+    )
+
+    if needs_seed:
+        _seed_lab_data(conn, scale, effective_seed, settings.generator_version)
+
+    _apply_index_profile(conn, cfg, index_profile)
+    _analyze_tables(conn, cfg.analyze_tables)
+
+    qualified_tables = [f"lab.{t}" for t in cfg.detail.tables]
+    row_counts = get_actual_row_counts(conn, qualified_tables)
+
+    return PrepareScenarioResponse(
+        scenario_id=cfg.detail.id,
+        ready=True,
+        dataset_scale=scale,
+        index_profile=index_profile,
+        seed=effective_seed,
+        table_row_counts=row_counts,
+        analyzed=True,
+        isDemoFixture=False,
+    )
+
+
 def prepare_scenario(
     pools: DatabasePools,
     settings: Settings,
@@ -211,50 +296,30 @@ def prepare_scenario(
     index_profile: str,
     seed: int | None = None,
     force_reseed: bool = False,
+    admin_conn=None,
 ) -> PrepareScenarioResponse:
     effective_seed = seed if seed is not None else settings.default_seed
 
-    with _prepare_lock:
-        try:
-            with pools.lab_admin_conn() as conn:
-                _ensure_lab_tables(conn)
-                state = _get_current_state(conn)
-                needs_seed = (
-                    force_reseed
-                    or state is None
-                    or state["dataset_scale"] != scale
-                    or int(state["seed"]) != effective_seed
-                    or state["generator_version"] != settings.generator_version
-                )
-
-                if needs_seed:
-                    _seed_lab_data(conn, scale, effective_seed, settings.generator_version)
-
-                _apply_index_profile(conn, cfg, index_profile)
-                _analyze_tables(conn, cfg.analyze_tables)
-
-                qualified_tables = [f"lab.{t}" for t in cfg.detail.tables]
-                row_counts = get_actual_row_counts(conn, qualified_tables)
-
-            return PrepareScenarioResponse(
-                scenario_id=cfg.detail.id,
-                ready=True,
-                dataset_scale=scale,
-                index_profile=index_profile,
-                seed=effective_seed,
-                table_row_counts=row_counts,
-                analyzed=True,
-                isDemoFixture=False,
+    try:
+        if admin_conn is not None:
+            # Caller already holds sandbox_advisory_lock on admin_conn; do not acquire a second lock
+            return _prepare_with_admin_conn(
+                admin_conn, settings, cfg, scale, index_profile, effective_seed, force_reseed
             )
-        except PlanScopeError:
-            raise
-        except Exception as exc:
-            raise PlanScopeError(
-                code="SCENARIO_PREPARATION_FAILED",
-                message="Failed to prepare lab dataset or index configuration.",
-                status_code=500,
-                details=str(type(exc).__name__),
-            ) from exc
+
+        with sandbox_advisory_lock(pools) as locked_conn:
+            return _prepare_with_admin_conn(
+                locked_conn, settings, cfg, scale, index_profile, effective_seed, force_reseed
+            )
+    except PlanScopeError:
+        raise
+    except Exception as exc:
+        raise PlanScopeError(
+            code="SCENARIO_PREPARATION_FAILED",
+            message="Failed to prepare lab dataset or index configuration.",
+            status_code=500,
+            details=str(type(exc).__name__),
+        ) from exc
 
 
 def reset_lab_sandbox(pools: DatabasePools, settings: Settings) -> None:

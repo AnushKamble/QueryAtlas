@@ -26,7 +26,7 @@ from .schemas import (
     RunRequest,
     RunResponse,
 )
-from .seeder import prepare_scenario
+from .seeder import prepare_scenario, sandbox_advisory_lock
 
 
 def execute_safe_scenario_run(
@@ -39,72 +39,74 @@ def execute_safe_scenario_run(
     profile_def = validate_index_profile(cfg, req.index_profile)
     validated_display_params, bound_params = resolve_bound_parameters(cfg, req.parameters)
 
-    # Ensure dataset & allowlisted index profile are prepared via lab_admin before runner executes
-    prep = prepare_scenario(
-        pools=pools,
-        settings=settings,
-        cfg=cfg,
-        scale=req.dataset_scale,
-        index_profile=req.index_profile,
-        seed=req.seed,
-        force_reseed=False,
-    )
-
     explain_sql = f"EXPLAIN (ANALYZE, BUFFERS, VERBOSE, FORMAT JSON) {cfg.sql_executable}"
     raw_explain: list | None = None
     pg_version = "16.x"
     shared_buffers: str | None = None
     work_mem: str | None = None
 
-    try:
-        with pools.lab_runner_conn() as conn:
-            with conn.transaction():
-                with conn.cursor() as cur:
-                    # Enforce read-only mode, fixed search_path, statement_timeout, and lock_timeout
-                    cur.execute("SET TRANSACTION READ ONLY;")
-                    cur.execute("SET LOCAL search_path = lab;")
-                    cur.execute(f"SET LOCAL statement_timeout = {int(settings.statement_timeout_ms)};")
-                    cur.execute(f"SET LOCAL lock_timeout = {int(settings.lock_timeout_ms)};")
+    # Hold the PostgreSQL advisory lock across prepare + read-only query + metadata capture
+    with sandbox_advisory_lock(pools) as admin_conn:
+        prep = prepare_scenario(
+            pools=pools,
+            settings=settings,
+            cfg=cfg,
+            scale=req.dataset_scale,
+            index_profile=req.index_profile,
+            seed=req.seed,
+            force_reseed=False,
+            admin_conn=admin_conn,
+        )
 
-                    cur.execute("SHOW server_version;")
-                    ver_row = cur.fetchone()
-                    if ver_row:
-                        pg_version = str(next(iter(ver_row.values())))
+        try:
+            with pools.lab_runner_conn() as conn:
+                with conn.transaction():
+                    with conn.cursor() as cur:
+                        # Enforce read-only mode, fixed search_path, statement_timeout, and lock_timeout
+                        cur.execute("SET TRANSACTION READ ONLY;")
+                        cur.execute("SET LOCAL search_path = lab;")
+                        cur.execute(f"SET LOCAL statement_timeout = {int(settings.statement_timeout_ms)};")
+                        cur.execute(f"SET LOCAL lock_timeout = {int(settings.lock_timeout_ms)};")
 
-                    cur.execute("SHOW shared_buffers;")
-                    sb_row = cur.fetchone()
-                    if sb_row:
-                        shared_buffers = str(next(iter(sb_row.values())))
+                        cur.execute("SHOW server_version;")
+                        ver_row = cur.fetchone()
+                        if ver_row:
+                            pg_version = str(next(iter(ver_row.values())))
 
-                    cur.execute("SHOW work_mem;")
-                    wm_row = cur.fetchone()
-                    if wm_row:
-                        work_mem = str(next(iter(wm_row.values())))
+                        cur.execute("SHOW shared_buffers;")
+                        sb_row = cur.fetchone()
+                        if sb_row:
+                            shared_buffers = str(next(iter(sb_row.values())))
 
-                    cur.execute(explain_sql, bound_params)
-                    explain_row = cur.fetchone()
-                    if not explain_row:
-                        raise PlanScopeError(
-                            code="PLAN_PARSE_FAILED",
-                            message="PostgreSQL returned no EXPLAIN output.",
-                            status_code=502,
-                        )
-                    raw_explain = next(iter(explain_row.values()))
-    except PlanScopeError:
-        raise
-    except psycopg.errors.QueryCanceled as exc:
-        raise PlanScopeError(
-            code="QUERY_TIMEOUT",
-            message=f"Query exceeded the {settings.statement_timeout_ms} ms statement timeout.",
-            status_code=408,
-        ) from exc
-    except Exception as exc:
-        raise PlanScopeError(
-            code="SANDBOX_EXECUTION_FAILED",
-            message="Failed to execute curated query in PostgreSQL sandbox.",
-            status_code=500,
-            details=str(type(exc).__name__),
-        ) from exc
+                        cur.execute("SHOW work_mem;")
+                        wm_row = cur.fetchone()
+                        if wm_row:
+                            work_mem = str(next(iter(wm_row.values())))
+
+                        cur.execute(explain_sql, bound_params)
+                        explain_row = cur.fetchone()
+                        if not explain_row:
+                            raise PlanScopeError(
+                                code="PLAN_PARSE_FAILED",
+                                message="PostgreSQL returned no EXPLAIN output.",
+                                status_code=502,
+                            )
+                        raw_explain = next(iter(explain_row.values()))
+        except PlanScopeError:
+            raise
+        except psycopg.errors.QueryCanceled as exc:
+            raise PlanScopeError(
+                code="QUERY_TIMEOUT",
+                message=f"Query exceeded the {settings.statement_timeout_ms} ms statement timeout.",
+                status_code=408,
+            ) from exc
+        except Exception as exc:
+            raise PlanScopeError(
+                code="SANDBOX_EXECUTION_FAILED",
+                message="Failed to execute curated query in PostgreSQL sandbox.",
+                status_code=500,
+                details=str(type(exc).__name__),
+            ) from exc
 
     raw_bytes = len(json.dumps(raw_explain).encode("utf-8"))
     if raw_bytes > settings.max_plan_json_bytes:

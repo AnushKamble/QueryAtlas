@@ -10,7 +10,7 @@ from app.repository import get_run_by_id, list_runs, save_run
 from app.runner import execute_safe_scenario_run
 from app.scenarios import get_scenario_config
 from app.schemas import RunRequest
-from app.seeder import prepare_scenario
+from app.seeder import SANDBOX_ADVISORY_LOCK_KEY, prepare_scenario, sandbox_advisory_lock
 
 pytestmark = pytest.mark.skipif(
     os.getenv("RUN_PG_INTEGRATION") != "1",
@@ -110,3 +110,31 @@ def test_statement_timeout_enforced(pg_env):
                 cur.execute("SET LOCAL statement_timeout = 50;")
                 with pytest.raises(psycopg.errors.QueryCanceled):
                     cur.execute("SELECT pg_sleep(1);")
+
+
+def test_advisory_lock_blocks_concurrent_caller_and_releases_on_error(pg_env):
+    settings, pools = pg_env
+    # Separate connection holds the sandbox advisory lock
+    with psycopg.connect(settings.lab_admin_dsn) as blocker_conn:
+        with blocker_conn.cursor() as cur:
+            cur.execute("SELECT pg_try_advisory_lock(%s);", (SANDBOX_ADVISORY_LOCK_KEY,))
+            assert cur.fetchone()[0] is True
+        blocker_conn.commit()
+
+        # Attempting to acquire sandbox lock with short timeout must raise SANDBOX_BUSY
+        with pytest.raises(PlanScopeError) as exc:
+            with sandbox_advisory_lock(pools, wait_timeout_s=0.2):
+                pass
+        assert exc.value.code == "SANDBOX_BUSY"
+
+        with blocker_conn.cursor() as cur:
+            cur.execute("SELECT pg_advisory_unlock(%s);", (SANDBOX_ADVISORY_LOCK_KEY,))
+        blocker_conn.commit()
+
+    # Simulate an exception inside sandbox_advisory_lock and verify subsequent call succeeds
+    with pytest.raises(RuntimeError):
+        with sandbox_advisory_lock(pools, wait_timeout_s=1.0):
+            raise RuntimeError("simulated failure")
+
+    with sandbox_advisory_lock(pools, wait_timeout_s=1.0) as conn:
+        assert conn is not None

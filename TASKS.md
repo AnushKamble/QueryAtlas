@@ -3,7 +3,7 @@
 ## Planned Phase Commits
 
 - [x] **Phase 0 — Audit and baseline** (`docs: record QueryAtlas upgrade baseline`)
-- [ ] **Phase 1 — Correctness of the shared sandbox** (`fix: coordinate sandbox preparation and execution`)
+- [x] **Phase 1 — Correctness of the shared sandbox** (`fix: coordinate sandbox preparation and execution`)
   - PostgreSQL advisory lock held across full prepare + execute + metadata capture, released in `finally`
   - Bounded lock acquisition (`busy` / `409` or `503` error code), same lock in reset & startup & benchmark paths
   - Multi-connection contention integration test
