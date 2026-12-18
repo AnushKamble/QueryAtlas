@@ -92,7 +92,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <div className="sidebar-brand">
             <Link to="/" className="brand-link" title="QueryAtlas Overview">
               <div className="brand-mark" aria-hidden="true">
-                <FlaskConical size={16} />
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" aria-hidden="true">
+           <path d="M3 17c4 3 7 2 10-2s5-5 8-3M3 13c4 3 7 2 10-2s5-5 8-3M3 9c4 3 7 2 10-2s5-5 8-3M5 21c4 2 8 0 11-3 2-2 3-3 5-2" />
+         </svg>
               </div>
               {(!sidebarCollapsed || mobileOpen) && <span className="brand-title">QueryAtlas</span>}
             </Link>

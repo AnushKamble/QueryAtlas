@@ -104,7 +104,7 @@ function PlanCanvasInner({
   useEffect(() => {
     setCollapsedIds(new Set());
     const timer = setTimeout(() => {
-      fitView({ padding: 0.22, duration: 220 });
+      fitView({ nodes: [root, ...root.children].map(({ id }) => ({ id })), padding: 0.12, minZoom: 0.72, maxZoom: 0.9, duration: 0 });
     }, 40);
     return () => clearTimeout(timer);
   }, [root, fitView]);
@@ -112,10 +112,10 @@ function PlanCanvasInner({
   // Fit view when direction or collapse changes
   useEffect(() => {
     const timer = setTimeout(() => {
-      fitView({ padding: 0.22, duration: 180 });
+      fitView({ nodes: [root, ...root.children].map(({ id }) => ({ id })), padding: 0.12, minZoom: 0.72, maxZoom: 0.9, duration: 0 });
     }, 40);
     return () => clearTimeout(timer);
-  }, [direction, collapsedIds, fitView]);
+  }, [root, direction, collapsedIds, fitView]);
 
   // Sync external viewport if provided (Compare View)
   useEffect(() => {
@@ -131,7 +131,7 @@ function PlanCanvasInner({
       if (['INPUT', 'TEXTAREA', 'SELECT'].includes(tag)) return;
       if (e.key === 'f' || e.key === 'F') {
         e.preventDefault();
-        fitView({ padding: 0.22, duration: 200 });
+        fitView({ padding: 0.22, duration: 0 });
       } else if (e.key === 'Escape' && selectedNodeId) {
         onSelectNode(null);
       }
@@ -147,9 +147,9 @@ function PlanCanvasInner({
   };
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', height, width: '100%', position: 'relative' }}>
+    <div className="atlas-canvas" style={{ display: 'flex', flexDirection: 'column', height, width: '100%', position: 'relative' }}>
       {/* Toolbar */}
-      <div
+      <div className="atlas-canvas-toolbar"
         style={{
           display: 'flex',
           alignItems: 'center',
@@ -245,7 +245,7 @@ function PlanCanvasInner({
           <button
             type="button"
             className="btn btn-sm"
-            onClick={() => fitView({ padding: 0.22, duration: 200 })}
+            onClick={() => fitView({ padding: 0.22, duration: 0 })}
             title="Fit plan to canvas (F)"
           >
             <RotateCcw size={13} />
