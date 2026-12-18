@@ -2,6 +2,7 @@ import { Suspense, lazy, useCallback, useEffect, useMemo, useState } from 'react
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   AlertTriangle,
+  BookOpen,
   Check,
   Copy,
   GitCompare,
@@ -12,6 +13,7 @@ import {
   RotateCcw,
 } from 'lucide-react';
 import { NodeInspector } from '../components/inspector/NodeInspector';
+import { GuidedWalkthroughBar } from '../components/lab/GuidedWalkthroughBar';
 import { DemoFixtureBanner } from '../components/ui/DemoFixtureBanner';
 import { StatePanel } from '../components/ui/StatePanel';
 import { planScopeApi } from '../services/planScopeApi';
@@ -61,6 +63,7 @@ export function QueryLabPage() {
   const [centerTab, setCenterTab] = useState<CenterTab>('plan');
   const [inspectorOpen, setInspectorOpen] = useState(true);
   const [inspectorDrawerOpen, setInspectorDrawerOpen] = useState(false);
+  const [walkthroughOpen, setWalkthroughOpen] = useState(searchParams.get('demo') === '1');
   const [copiedJson, setCopiedJson] = useState(false);
 
   const currentConfigKey = useMemo(
@@ -380,6 +383,16 @@ export function QueryLabPage() {
             </Link>
           )}
 
+          <button
+            type="button"
+            className={`btn btn-sm ${walkthroughOpen ? 'badge-accent' : ''}`}
+            onClick={() => setWalkthroughOpen((v) => !v)}
+            aria-pressed={walkthroughOpen}
+          >
+            <BookOpen size={13} />
+            <span>Walkthrough</span>
+          </button>
+
           <button type="button" className="btn btn-sm" onClick={handleResetConfig} title="Reset scenario controls">
             <RotateCcw size={13} />
             <span>Reset</span>
@@ -509,6 +522,34 @@ export function QueryLabPage() {
       <div className={`lab-workspace ${!inspectorOpen ? 'inspector-collapsed' : ''}`}>
         <section className="lab-center" aria-label="Execution plan explorer">
           <div className="lab-center-scroll">
+            {walkthroughOpen && (
+              <GuidedWalkthroughBar
+                key={selectedScenarioId}
+                scenarioId={selectedScenarioId}
+                currentRun={currentRun}
+                running={runPhase === 'preparing' || runPhase === 'running'}
+                onSelectNode={(id) => {
+                  setSelectedNodeId(id);
+                  setCenterTab('plan');
+                }}
+                onRunWithConfig={(cfg) => {
+                  const nextScale = cfg.scale ?? scale;
+                  const nextProfile = cfg.indexProfile ?? indexProfile;
+                  const nextParams = cfg.parameters ? { ...parameters, ...cfg.parameters } : parameters;
+                  setScale(nextScale);
+                  setIndexProfile(nextProfile);
+                  setParameters(nextParams);
+                  executeScenario({
+                    scenarioId: selectedScenarioId,
+                    scale: nextScale,
+                    indexProfile: nextProfile,
+                    parameters: nextParams,
+                  });
+                }}
+                onExit={() => setWalkthroughOpen(false)}
+              />
+            )}
+
             {isStale && (
               <div
                 role="status"

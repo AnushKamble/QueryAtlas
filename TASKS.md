@@ -23,7 +23,7 @@
 - [x] **Phase 6 — Operator cards and contextual evidence** (`feat: add readable operator evidence and plan views`)
   - Tree highlight views: Structure, Estimate accuracy, Repeated operations, Buffer activity
   - Grouped inspector: What it does, Observed evidence, Rows and loops, Buffers, Raw fields; explicit zero/missing handling
-- [ ] **Phase 7 — Guided walkthrough** (`feat: add guided plan walkthroughs`)
+- [x] **Phase 7 — Guided walkthrough** (`feat: add guided plan walkthroughs`)
   - Step-by-step guided lessons in Query Lab derived from actual plan evidence
 - [ ] **Phase 8 — Comparison studio** (`feat: build visual plan comparison studio`)
   - Run selectors + comparability summary + primary **What changed** section + optional side-by-side trees
