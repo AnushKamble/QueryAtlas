@@ -1,13 +1,10 @@
 # QueryAtlas Implementation Status
 
-- **Current Phase:** Phase 0 (Audit & Baseline Complete) -> Phase 1 (Shared Sandbox Coordination)
-- **Git Baseline:** Branch `main` at `56c0792`, clean working tree.
-- **Active Deployment:** Docker Compose (`postgres:16.4-alpine`, FastAPI `backend`, Nginx + React `frontend` on `:8080`).
-- **Baseline Checks Observed:**
-  - `frontend`: `oxlint` 0 errors (13 warnings), `vitest` 9/9 passed, `tsc -b && vite build` passed (single 1,815 kB JS bundle).
-  - `backend`: FastAPI + `psycopg` 3 operational; `seeder.py` currently uses an in-process `threading.Lock()` only around `prepare_scenario()`, not holding a DB-level advisory lock across `prepare_scenario()` + `execute_safe_scenario_run()`.
-- **Known Gaps Targeted in Upgrade:**
-  - DB-level advisory lock across prepare + execute + metadata capture (Phase 1).
-  - Extended comparison compatibility metadata (seed, generator version, template version, PG GUC settings) & zero-baseline percentage safety (Phase 2).
-  - Rebrand visible UI from PlanScope to **QueryAtlas**, explicit connection error/sample-mode states, and route/component lazy-loading (Phase 3).
-  - Interactive Overview, top-bar Query Lab layout, guided walkthroughs, Comparison Studio What-Changed view, Dataset Scale Explorer, and Selectivity Playground (Phases 4–10).
+- **Current Phase:** Phase 11 Complete (All Phases 0–11 Implemented and Verified)
+- **Live Stack:** Docker Compose (`postgres:16.4-alpine`, FastAPI `backend`, Nginx + React `frontend` on `http://localhost:8080`).
+- **Checks Verified After Final Code Edits:**
+  - `frontend` `oxlint`: 0 errors (8 non-blocking React Compiler `set-state-in-effect` / `only-export-components` warnings).
+  - `frontend` `vitest run`: 9/9 tests passed across 3 test files.
+  - `frontend` `tsc -b && vite build`: exited with code 0; initial entry chunk `341.25 kB` (lazy-loaded `PlanCanvas`, `ScenarioSQLViewer`, `PlanCharts`, `DatasetScaleExplorer`, and route pages).
+  - `backend` `python -m pytest -v /app/tests` (`RUN_PG_INTEGRATION=1`): 13/13 tests passed (including advisory lock contention, read-only runner enforcement, statement timeout, plan parser, and comparison semantics).
+  - `tests/e2e/planscope_e2e.mjs`: All 8 Playwright E2E steps passed against `http://localhost:8080`.
