@@ -14,6 +14,8 @@ class DatabasePools:
             conninfo=settings.meta_dsn,
             min_size=1,
             max_size=5,
+            max_idle=240,
+            check=ConnectionPool.check_connection,
             open=False,
             kwargs={"row_factory": dict_row},
         )
@@ -21,6 +23,8 @@ class DatabasePools:
             conninfo=settings.lab_admin_dsn,
             min_size=1,
             max_size=3,
+            max_idle=240,
+            check=ConnectionPool.check_connection,
             open=False,
             kwargs={"row_factory": dict_row},
         )
@@ -28,6 +32,8 @@ class DatabasePools:
             conninfo=settings.lab_runner_dsn,
             min_size=1,
             max_size=5,
+            max_idle=240,
+            check=ConnectionPool.check_connection,
             open=False,
             kwargs={"row_factory": dict_row},
         )
