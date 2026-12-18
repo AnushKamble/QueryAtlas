@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   AlertTriangle,
@@ -14,16 +14,19 @@ import {
   RotateCcw,
   SlidersHorizontal,
 } from 'lucide-react';
-import { ScenarioSQLViewer } from '../components/editor/ScenarioSQLViewer';
 import { NodeInspector } from '../components/inspector/NodeInspector';
-import { PlanCharts } from '../components/metrics/PlanCharts';
-import { PlanCanvas } from '../components/plan/PlanCanvas';
 import { DemoFixtureBanner } from '../components/ui/DemoFixtureBanner';
 import { StatePanel } from '../components/ui/StatePanel';
 import { planScopeApi } from '../services/planScopeApi';
 import type { DatasetScale, RunResponse, ScenarioDetail, ScenarioSummary } from '../types/planscope';
 import { findPlanNodeById, flattenPlanTree, formatCount, formatMs } from '../utils/planSemantics';
 import './QueryLabPage.css';
+
+const ScenarioSQLViewer = lazy(() =>
+  import('../components/editor/ScenarioSQLViewer').then((m) => ({ default: m.ScenarioSQLViewer })),
+);
+const PlanCanvas = lazy(() => import('../components/plan/PlanCanvas').then((m) => ({ default: m.PlanCanvas })));
+const PlanCharts = lazy(() => import('../components/metrics/PlanCharts').then((m) => ({ default: m.PlanCharts })));
 
 type CenterTab = 'plan' | 'metrics' | 'raw';
 
@@ -413,14 +416,16 @@ export function QueryLabPage() {
           className={`lab-left-rail ${controlsDrawerOpen ? 'drawer-open' : ''}`}
           aria-label="SQL template and experiment controls"
         >
-          <ScenarioSQLViewer
-            sql={scenarioDetail.sqlDisplay}
-            templateId={scenarioDetail.queryTemplateId}
-            whyThisQuery={scenarioDetail.whyThisQuery}
-            parametersDisplay={parameters}
-            defaultExpanded={true}
-            editorHeight={168}
-          />
+          <Suspense fallback={<div className="control-box" style={{ height: 180 }}>Loading SQL viewer...</div>}>
+            <ScenarioSQLViewer
+              sql={scenarioDetail.sqlDisplay}
+              templateId={scenarioDetail.queryTemplateId}
+              whyThisQuery={scenarioDetail.whyThisQuery}
+              parametersDisplay={parameters}
+              defaultExpanded={true}
+              editorHeight={168}
+            />
+          </Suspense>
 
           <div className="control-box">
             <div className="control-box-header">
@@ -769,13 +774,17 @@ export function QueryLabPage() {
                     />
                   </div>
                 ) : centerTab === 'plan' ? (
-                  <PlanCanvas
-                    root={currentRun.plan.root}
-                    selectedNodeId={selectedNodeId}
-                    onSelectNode={handleSelectNode}
-                  />
+                  <Suspense fallback={<div style={{ padding: 24 }}><StatePanel variant="loading" title="Loading plan canvas..." description="Preparing React Flow tree." /></div>}>
+                    <PlanCanvas
+                      root={currentRun.plan.root}
+                      selectedNodeId={selectedNodeId}
+                      onSelectNode={handleSelectNode}
+                    />
+                  </Suspense>
                 ) : centerTab === 'metrics' ? (
-                  <PlanCharts root={currentRun.plan.root} />
+                  <Suspense fallback={<div style={{ padding: 24 }}><StatePanel variant="loading" title="Loading charts..." description="Preparing ECharts metrics." /></div>}>
+                    <PlanCharts root={currentRun.plan.root} />
+                  </Suspense>
                 ) : (
                   <div style={{ padding: 12 }}>
                     <div

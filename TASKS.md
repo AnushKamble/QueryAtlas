@@ -10,7 +10,7 @@
 - [x] **Phase 2 — Honest comparisons and metric semantics** (`fix: validate comparison context and metric semantics`)
   - Compare seed, generator version, query template version, relevant PG settings (`shared_buffers`, `work_mem`), scenario, scale, parameters, PG version
   - Zero baseline percentage safety (no `Infinity`/divide-by-zero), per-loop & inclusive timing disclaimers
-- [ ] **Phase 3 — Branding, connection state and app shell** (`feat: unify QueryAtlas shell and connection states`)
+- [x] **Phase 3 — Branding, connection state and app shell** (`feat: unify QueryAtlas shell and connection states`)
   - Rebrand visible UI/titles/headers from PlanScope to **QueryAtlas**
   - Explicit connection states (connecting / live PG / explicit sample mode / API unavailable with retry) — never silently fall back to fixtures
   - Lazy-load Monaco, ECharts, and PlanCanvas chunks

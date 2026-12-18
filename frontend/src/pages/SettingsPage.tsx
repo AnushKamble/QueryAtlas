@@ -88,7 +88,7 @@ export function SettingsPage() {
         </div>
 
         {loading ? (
-          <StatePanel variant="loading" compact title="Checking sandbox..." description="Querying PlanScopeApi status." />
+          <StatePanel variant="loading" compact title="Checking sandbox..." description="Querying QueryAtlas API status." />
         ) : error || !status ? (
           <StatePanel variant="error" compact title="Diagnostics unavailable" description={error ?? 'Error'} actionLabel="Retry" onAction={loadStatus} />
         ) : (

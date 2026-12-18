@@ -1,4 +1,4 @@
-/* PlanScope Design Tokens — Refined Deep Slate & Sky/Emerald Workbench Palette */
+/* QueryAtlas Design Tokens — Restrained Analytical Workbench Palette */
 
 :root {
   /* Fonts */
@@ -30,77 +30,77 @@
   --transition-med: 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
 
   /* Dark palette (default) */
-  --bg-app: #090c10;
-  --bg-sidebar: #0d1117;
-  --bg-surface: #131922;
-  --bg-elevated: #1a2230;
-  --bg-hover: #212c3d;
-  --bg-input: #0b0f15;
-  --bg-canvas: #0b0f16;
+  --bg-app: #0b1020;
+  --bg-sidebar: #0e1527;
+  --bg-surface: #141c2f;
+  --bg-elevated: #1d2940;
+  --bg-hover: #24334f;
+  --bg-input: #0a0f1d;
+  --bg-canvas: #090e1c;
 
-  --border-subtle: #1e293b;
-  --border-default: #2a374a;
-  --border-strong: #3d4f68;
+  --border-subtle: #222e47;
+  --border-default: #293650;
+  --border-strong: #3b4c6e;
 
-  --text-primary: #f1f5f9;
-  --text-secondary: #94a3b8;
-  --text-muted: #64748b;
+  --text-primary: #f1f5ff;
+  --text-secondary: #a8b5ca;
+  --text-muted: #70809b;
 
-  --accent-primary: #38bdf8;
-  --accent-primary-dim: rgba(56, 189, 248, 0.13);
-  --accent-primary-border: rgba(56, 189, 248, 0.42);
-  --accent-secondary: #818cf8;
-  --accent-secondary-dim: rgba(129, 140, 248, 0.13);
+  --accent-primary: #8292ff;
+  --accent-primary-dim: rgba(130, 146, 255, 0.14);
+  --accent-primary-border: rgba(130, 146, 255, 0.44);
+  --accent-secondary: #38c9e8;
+  --accent-secondary-dim: rgba(56, 201, 232, 0.13);
 
   --status-success: #34d399;
   --status-success-dim: rgba(52, 211, 153, 0.13);
-  --status-caution: #fbbf24;
-  --status-caution-dim: rgba(251, 191, 36, 0.13);
-  --status-error: #f87171;
-  --status-error-dim: rgba(248, 113, 113, 0.13);
+  --status-caution: #e8b568;
+  --status-caution-dim: rgba(232, 181, 104, 0.14);
+  --status-error: #f07878;
+  --status-error-dim: rgba(240, 120, 120, 0.14);
 
-  /* Operator family accents (neutral, never "good/bad") */
-  --op-scan: #38bdf8;
-  --op-join: #818cf8;
-  --op-sort: #c084fc;
-  --op-other: #94a3b8;
+  /* Operator family accents (restrained & neutral) */
+  --op-scan: #38c9e8;
+  --op-join: #8292ff;
+  --op-sort: #b694ff;
+  --op-other: #8b9bb4;
 
   --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.28);
   --shadow-md: 0 10px 28px rgba(0, 0, 0, 0.45);
 }
 
 [data-theme='light'] {
-  --bg-app: #f8fafc;
-  --bg-sidebar: #f1f5f9;
+  --bg-app: #f5f7fc;
+  --bg-sidebar: #edf1fa;
   --bg-surface: #ffffff;
-  --bg-elevated: #f8fafc;
-  --bg-hover: #e2e8f0;
+  --bg-elevated: #f8faff;
+  --bg-hover: #e4eaf6;
   --bg-input: #ffffff;
-  --bg-canvas: #f1f5f9;
+  --bg-canvas: #eef2fa;
 
-  --border-subtle: #e2e8f0;
-  --border-default: #cbd5e1;
+  --border-subtle: #dde4f0;
+  --border-default: #c8d2e6;
   --border-strong: #94a3b8;
 
   --text-primary: #0f172a;
   --text-secondary: #475569;
   --text-muted: #64748b;
 
-  --accent-primary: #0284c7;
-  --accent-primary-dim: rgba(2, 132, 199, 0.1);
-  --accent-primary-border: rgba(2, 132, 199, 0.42);
-  --accent-secondary: #4f46e5;
-  --accent-secondary-dim: rgba(79, 70, 229, 0.1);
+  --accent-primary: #4f5fe6;
+  --accent-primary-dim: rgba(79, 95, 230, 0.1);
+  --accent-primary-border: rgba(79, 95, 230, 0.42);
+  --accent-secondary: #0891b2;
+  --accent-secondary-dim: rgba(8, 145, 178, 0.1);
 
   --status-success: #059669;
   --status-success-dim: rgba(5, 150, 105, 0.12);
-  --status-caution: #d97706;
+  --status-caution: #b45309;
   --status-caution-dim: rgba(217, 119, 6, 0.12);
   --status-error: #dc2626;
   --status-error-dim: rgba(220, 38, 38, 0.12);
 
-  --op-scan: #0284c7;
-  --op-join: #4f46e5;
+  --op-scan: #0891b2;
+  --op-join: #4f5fe6;
   --op-sort: #7c3aed;
   --op-other: #64748b;
 

@@ -281,7 +281,7 @@ export const LEARNING_ARTICLES: LearningArticle[] = [
     sqlFragment: `WHERE o.status = 'refunded' AND o.created_at >= :window_start`,
     sampleNodeLabel: 'Index Scan: Plan Rows 100 vs Actual Rows 500 (5.0×)',
     whatToNotice: [
-      'PlanScope highlights nodes where estimated and actual rows diverge by >= 4×.',
+      'QueryAtlas highlights nodes where estimated and actual rows diverge by >= 4×.',
       'Remember that Actual Rows is per loop when Actual Loops > 1.',
     ],
     misconception: 'A row estimate mismatch is a diagnostic clue, not automatic proof that a plan is broken.',
