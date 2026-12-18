@@ -14,7 +14,7 @@
   - Rebrand visible UI/titles/headers from PlanScope to **QueryAtlas**
   - Explicit connection states (connecting / live PG / explicit sample mode / API unavailable with retry) — never silently fall back to fixtures
   - Lazy-load Monaco, ECharts, and PlanCanvas chunks
-- [ ] **Phase 4 — Interactive Overview** (`feat: build interactive QueryAtlas overview`)
+- [x] **Phase 4 — Interactive Overview** (`feat: build interactive QueryAtlas overview`)
   - Centered around one controlled interactive experiment (left controls, center mini plan, right metrics & explanation)
   - Conceptual scenario showcase + recent experiments
 - [ ] **Phase 5 — Query Lab visual workbench** (`feat: prioritize plan canvas in query lab`)
