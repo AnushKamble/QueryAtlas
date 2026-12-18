@@ -394,7 +394,7 @@ export function ComparePage() {
           </div>
 
           {/* Side-by-side canvases */}
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(360px, 1fr))', gap: 14 }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(320px, 100%), 1fr))', gap: 14 }}>
             <div className="surface-card" style={{ display: 'flex', flexDirection: 'column', overflow: 'hidden', height: 460 }}>
               <div
                 style={{

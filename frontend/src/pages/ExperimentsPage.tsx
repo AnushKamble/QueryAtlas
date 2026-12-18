@@ -285,7 +285,7 @@ function ExperimentDetailView({ runId }: { runId: string }) {
         </span>
       </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 340px', gap: 14, minHeight: 500 }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(320px, 100%), 1fr))', gap: 14, minHeight: 500 }}>
         <div className="surface-card" style={{ overflow: 'hidden', height: 520 }}>
           <PlanCanvas root={run.plan.root} selectedNodeId={selectedNodeId} onSelectNode={setSelectedNodeId} />
         </div>

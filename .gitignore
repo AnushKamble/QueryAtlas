@@ -1,6 +1,8 @@
 # Dependencies & build artifacts
 frontend/node_modules/
 frontend/dist/
+tests/e2e/node_modules/
+tests/e2e/package-lock.json
 backend/__pycache__/
 backend/**/__pycache__/
 backend/.pytest_cache/
