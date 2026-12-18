@@ -1,4 +1,4 @@
-/* PlanScope Design Tokens — 03_VISUAL_DESIGN_SYSTEM_AND_REFERENCES.md */
+/* PlanScope Design Tokens — Refined Deep Slate & Sky/Emerald Workbench Palette */
 
 :root {
   /* Fonts */
@@ -16,65 +16,65 @@
 
   /* Radii */
   --radius-sm: 6px;
-  --radius-md: 8px;
+  --radius-md: 9px;
   --radius-lg: 12px;
   --radius-pill: 9999px;
 
   /* Layout dimensions */
-  --topbar-height: 56px;
+  --topbar-height: 58px;
   --sidebar-collapsed: 68px;
-  --sidebar-expanded: 220px;
+  --sidebar-expanded: 224px;
 
   /* Transitions */
   --transition-fast: 140ms cubic-bezier(0.2, 0.8, 0.2, 1);
   --transition-med: 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
 
   /* Dark palette (default) */
-  --bg-app: #0b0e14;
-  --bg-sidebar: #10151f;
-  --bg-surface: #151c28;
-  --bg-elevated: #1b2533;
-  --bg-hover: #212d3d;
-  --bg-input: #0e131b;
-  --bg-canvas: #0d1118;
+  --bg-app: #090c10;
+  --bg-sidebar: #0d1117;
+  --bg-surface: #131922;
+  --bg-elevated: #1a2230;
+  --bg-hover: #212c3d;
+  --bg-input: #0b0f15;
+  --bg-canvas: #0b0f16;
 
-  --border-subtle: #222d3d;
-  --border-default: #2a3647;
-  --border-strong: #3b4b63;
+  --border-subtle: #1e293b;
+  --border-default: #2a374a;
+  --border-strong: #3d4f68;
 
-  --text-primary: #e8edf5;
-  --text-secondary: #a4b0c0;
-  --text-muted: #748195;
+  --text-primary: #f1f5f9;
+  --text-secondary: #94a3b8;
+  --text-muted: #64748b;
 
-  --accent-primary: #7c9cff;
-  --accent-primary-dim: rgba(124, 156, 255, 0.14);
-  --accent-primary-border: rgba(124, 156, 255, 0.42);
-  --accent-secondary: #58c7d9;
-  --accent-secondary-dim: rgba(88, 199, 217, 0.12);
+  --accent-primary: #38bdf8;
+  --accent-primary-dim: rgba(56, 189, 248, 0.13);
+  --accent-primary-border: rgba(56, 189, 248, 0.42);
+  --accent-secondary: #818cf8;
+  --accent-secondary-dim: rgba(129, 140, 248, 0.13);
 
-  --status-success: #48c9a0;
-  --status-success-dim: rgba(72, 201, 160, 0.14);
-  --status-caution: #e9b566;
-  --status-caution-dim: rgba(233, 181, 102, 0.14);
-  --status-error: #f07878;
-  --status-error-dim: rgba(240, 120, 120, 0.14);
+  --status-success: #34d399;
+  --status-success-dim: rgba(52, 211, 153, 0.13);
+  --status-caution: #fbbf24;
+  --status-caution-dim: rgba(251, 191, 36, 0.13);
+  --status-error: #f87171;
+  --status-error-dim: rgba(248, 113, 113, 0.13);
 
   /* Operator family accents (neutral, never "good/bad") */
-  --op-scan: #58c7d9;
-  --op-join: #7c9cff;
-  --op-sort: #a78bfa;
-  --op-other: #8b9bb4;
+  --op-scan: #38bdf8;
+  --op-join: #818cf8;
+  --op-sort: #c084fc;
+  --op-other: #94a3b8;
 
-  --shadow-sm: 0 2px 6px rgba(0, 0, 0, 0.25);
-  --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.38);
+  --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.28);
+  --shadow-md: 0 10px 28px rgba(0, 0, 0, 0.45);
 }
 
 [data-theme='light'] {
-  --bg-app: #f5f7fa;
-  --bg-sidebar: #edf1f7;
+  --bg-app: #f8fafc;
+  --bg-sidebar: #f1f5f9;
   --bg-surface: #ffffff;
   --bg-elevated: #f8fafc;
-  --bg-hover: #e8eef6;
+  --bg-hover: #e2e8f0;
   --bg-input: #ffffff;
   --bg-canvas: #f1f5f9;
 
@@ -86,26 +86,26 @@
   --text-secondary: #475569;
   --text-muted: #64748b;
 
-  --accent-primary: #4f6ef7;
-  --accent-primary-dim: rgba(79, 110, 247, 0.1);
-  --accent-primary-border: rgba(79, 110, 247, 0.45);
-  --accent-secondary: #0891b2;
-  --accent-secondary-dim: rgba(8, 145, 178, 0.1);
+  --accent-primary: #0284c7;
+  --accent-primary-dim: rgba(2, 132, 199, 0.1);
+  --accent-primary-border: rgba(2, 132, 199, 0.42);
+  --accent-secondary: #4f46e5;
+  --accent-secondary-dim: rgba(79, 70, 229, 0.1);
 
-  --status-success: #0d9488;
-  --status-success-dim: rgba(13, 148, 136, 0.12);
+  --status-success: #059669;
+  --status-success-dim: rgba(5, 150, 105, 0.12);
   --status-caution: #d97706;
   --status-caution-dim: rgba(217, 119, 6, 0.12);
   --status-error: #dc2626;
   --status-error-dim: rgba(220, 38, 38, 0.12);
 
-  --op-scan: #0891b2;
-  --op-join: #4f6ef7;
+  --op-scan: #0284c7;
+  --op-join: #4f46e5;
   --op-sort: #7c3aed;
   --op-other: #64748b;
 
-  --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.08);
-  --shadow-md: 0 6px 20px rgba(15, 23, 42, 0.12);
+  --shadow-sm: 0 1px 4px rgba(15, 23, 42, 0.08);
+  --shadow-md: 0 8px 24px rgba(15, 23, 42, 0.12);
 }
 
 @media (prefers-reduced-motion: reduce) {

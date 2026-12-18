@@ -54,9 +54,7 @@ function PlanCanvasInner({
   const [direction, setDirection] = useState<LayoutDirection>('TB');
   const [highlightMode, setHighlightMode] = useState<HighlightMode>('selected_path');
   const [searchQuery, setSearchQuery] = useState('');
-  const [showMinimap, setShowMinimap] = useState(
-    !compactToolbar && (typeof window === 'undefined' || window.innerWidth > 768),
-  );
+  const [showMinimap, setShowMinimap] = useState(false);
   const [showLegend, setShowLegend] = useState(false);
   const [showOutline, setShowOutline] = useState(false);
 

@@ -45,13 +45,13 @@ export function PlanCharts({ root }: PlanChartsProps) {
           name: 'Estimated (Plan Rows)',
           type: 'bar',
           data: nodes.map((n) => n.planRows ?? null),
-          itemStyle: { color: '#748195', borderRadius: [3, 3, 0, 0] },
+          itemStyle: { color: '#64748b', borderRadius: [4, 4, 0, 0] },
         },
         {
           name: 'Actual Rows (per loop)',
           type: 'bar',
           data: nodes.map((n) => n.actualRows ?? null),
-          itemStyle: { color: '#7C9CFF', borderRadius: [3, 3, 0, 0] },
+          itemStyle: { color: '#38bdf8', borderRadius: [4, 4, 0, 0] },
         },
       ],
     });
@@ -83,7 +83,7 @@ export function PlanCharts({ root }: PlanChartsProps) {
           name: 'Actual Total Time (ms)',
           type: 'bar',
           data: [...nodes].reverse().map((n) => n.actualTotalTimeMs ?? null),
-          itemStyle: { color: '#58C7D9', borderRadius: [0, 3, 3, 0] },
+          itemStyle: { color: '#818cf8', borderRadius: [0, 4, 4, 0] },
         },
       ],
     });
@@ -102,26 +102,26 @@ export function PlanCharts({ root }: PlanChartsProps) {
   }, [nodes, theme]);
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 16, padding: 14 }}>
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: 14 }}>
-        <div className="surface-card" style={{ padding: 12 }}>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 18, padding: 18 }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(380px, 100%), 1fr))', gap: 18 }}>
+        <div className="surface-card" style={{ padding: 16 }}>
           <div style={{ fontWeight: 600, fontSize: 'var(--text-sm)', marginBottom: 4 }}>
             Estimated vs. Actual Rows per Node
           </div>
-          <div style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)', marginBottom: 8 }}>
-            Unit: rows per loop (Sample size: {nodes.length} plan nodes, Demo Fixture)
+          <div style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)', marginBottom: 10 }}>
+            Unit: rows per loop (Sample size: {nodes.length} plan nodes)
           </div>
-          <div ref={estChartRef} style={{ height: 230, width: '100%' }} />
+          <div ref={estChartRef} style={{ height: 300, width: '100%' }} />
         </div>
 
-        <div className="surface-card" style={{ padding: 12 }}>
+        <div className="surface-card" style={{ padding: 16 }}>
           <div style={{ fontWeight: 600, fontSize: 'var(--text-sm)', marginBottom: 4 }}>
             Reported Actual Total Time per Node
           </div>
-          <div style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)', marginBottom: 8 }}>
+          <div style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)', marginBottom: 10 }}>
             Unit: milliseconds (inclusive of child nodes)
           </div>
-          <div ref={timeChartRef} style={{ height: 230, width: '100%' }} />
+          <div ref={timeChartRef} style={{ height: 300, width: '100%' }} />
         </div>
       </div>
 

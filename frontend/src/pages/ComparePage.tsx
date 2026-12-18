@@ -128,7 +128,7 @@ export function ComparePage() {
             comparison.left_run.metrics.planning_time_ms ?? 0,
             comparison.left_run.metrics.execution_time_ms ?? 0,
           ],
-          itemStyle: { color: '#748195', borderRadius: [4, 4, 0, 0] },
+          itemStyle: { color: '#64748b', borderRadius: [5, 5, 0, 0] },
         },
         {
           name: 'Right (Variant)',
@@ -137,7 +137,7 @@ export function ComparePage() {
             comparison.right_run.metrics.planning_time_ms ?? 0,
             comparison.right_run.metrics.execution_time_ms ?? 0,
           ],
-          itemStyle: { color: '#7C9CFF', borderRadius: [4, 4, 0, 0] },
+          itemStyle: { color: '#38bdf8', borderRadius: [5, 5, 0, 0] },
         },
       ],
     });
@@ -201,7 +201,7 @@ export function ComparePage() {
   );
 
   return (
-    <div style={{ maxWidth: 1360, margin: '0 auto', padding: '20px', display: 'flex', flexDirection: 'column', gap: 16 }}>
+    <div style={{ maxWidth: 1400, margin: '0 auto', padding: '24px 28px', display: 'flex', flexDirection: 'column', gap: 20 }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12 }}>
         <div>
           <h1 style={{ margin: 0, fontSize: 'var(--text-xl)' }}>Compare Execution Plans</h1>
@@ -360,11 +360,11 @@ export function ComparePage() {
               />
             </div>
 
-            <div className="surface-card" style={{ padding: 14 }}>
-              <div style={{ fontSize: 'var(--text-xs)', fontWeight: 600, marginBottom: 4 }}>
+            <div className="surface-card" style={{ padding: 16 }}>
+              <div style={{ fontSize: 'var(--text-xs)', fontWeight: 600, marginBottom: 6 }}>
                 Planning vs. Execution Time ({comparison.left_run.isDemoFixture ? 'Demo Fixture, ' : ''}ms)
               </div>
-              <div ref={chartRef} style={{ height: 170, width: '100%' }} />
+              <div ref={chartRef} style={{ height: 220, width: '100%' }} />
             </div>
           </div>
 
@@ -394,8 +394,8 @@ export function ComparePage() {
           </div>
 
           {/* Side-by-side canvases */}
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(320px, 100%), 1fr))', gap: 14 }}>
-            <div className="surface-card" style={{ display: 'flex', flexDirection: 'column', overflow: 'hidden', height: 460 }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(320px, 100%), 1fr))', gap: 18 }}>
+            <div className="surface-card" style={{ display: 'flex', flexDirection: 'column', overflow: 'hidden', height: 560 }}>
               <div
                 style={{
                   padding: '8px 12px',
@@ -427,7 +427,7 @@ export function ComparePage() {
               </div>
             </div>
 
-            <div className="surface-card" style={{ display: 'flex', flexDirection: 'column', overflow: 'hidden', height: 460 }}>
+            <div className="surface-card" style={{ display: 'flex', flexDirection: 'column', overflow: 'hidden', height: 560 }}>
               <div
                 style={{
                   padding: '8px 12px',
