@@ -1,0 +1,65 @@
+services:
+  postgres:
+    image: postgres:16.4-alpine
+    container_name: planscope-postgres
+    environment:
+      POSTGRES_USER: ${POSTGRES_SUPERUSER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_SUPERUSER_PASSWORD:-planscope_super_dev_only}
+      POSTGRES_DB: postgres
+      POSTGRES_META_PASSWORD: ${POSTGRES_META_PASSWORD:-planscope_meta_dev_only}
+      POSTGRES_ADMIN_PASSWORD: ${POSTGRES_ADMIN_PASSWORD:-planscope_admin_dev_only}
+      POSTGRES_RUNNER_PASSWORD: ${POSTGRES_RUNNER_PASSWORD:-planscope_runner_dev_only}
+    ports:
+      - "5432:5432"
+    volumes:
+      - planscope_pg_data:/var/lib/postgresql/data
+      - ./database/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_SUPERUSER:-postgres} -d planscope_lab"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: planscope-backend
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      APP_ENV: ${APP_ENV:-development}
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: 5432
+      POSTGRES_META_PASSWORD: ${POSTGRES_META_PASSWORD:-planscope_meta_dev_only}
+      POSTGRES_ADMIN_PASSWORD: ${POSTGRES_ADMIN_PASSWORD:-planscope_admin_dev_only}
+      POSTGRES_RUNNER_PASSWORD: ${POSTGRES_RUNNER_PASSWORD:-planscope_runner_dev_only}
+      STATEMENT_TIMEOUT_MS: ${STATEMENT_TIMEOUT_MS:-4000}
+      LOCK_TIMEOUT_MS: ${LOCK_TIMEOUT_MS:-1000}
+      MAX_PLAN_JSON_BYTES: ${MAX_PLAN_JSON_BYTES:-2097152}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173,http://localhost:8080}
+    ports:
+      - "8000:8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/v1/health')"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        VITE_USE_REAL_API: "true"
+        VITE_API_BASE_URL: "/api/v1"
+    container_name: planscope-frontend
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      - "8080:80"
+
+volumes:
+  planscope_pg_data:
