@@ -13,7 +13,7 @@ import {
   RotateCcw,
 } from 'lucide-react';
 import { NodeInspector } from '../components/inspector/NodeInspector';
-import { GuidedWalkthroughBar } from '../components/lab/GuidedWalkthroughBar';
+import { WalkthroughSpotlight } from '../components/lab/WalkthroughSpotlight';
 import { DemoFixtureBanner } from '../components/ui/DemoFixtureBanner';
 import { StatePanel } from '../components/ui/StatePanel';
 import { planScopeApi } from '../services/planScopeApi';
@@ -65,7 +65,7 @@ export function QueryLabPage() {
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
   const [centerTab, setCenterTab] = useState<CenterTab>('plan');
   const [inspectorOpen, setInspectorOpen] = useState(true);
-  const [inspectorDrawerOpen, setInspectorDrawerOpen] = useState(false);
+  const [inspectorDrawerOpen, setInspectorDrawerOpen] = useState(() => searchParams.get('demo') === '1' && window.innerWidth <= 1100);
   const [walkthroughOpen, setWalkthroughOpen] = useState(searchParams.get('demo') === '1');
   const [copiedJson, setCopiedJson] = useState(false);
 
@@ -254,6 +254,29 @@ export function QueryLabPage() {
     }
   }, [searchParams, scenarioDetail, currentRun, runPhase, executeScenario, scale, indexProfile]);
 
+  // Open an existing plan when one is available so the canvas is useful immediately.
+  useEffect(() => {
+    if (!scenarioDetail || scenarioDetail.id !== selectedScenarioId || runPhase !== 'idle' ||
+        searchParams.get('runId') || searchParams.get('demo') === '1') return;
+    let active = true;
+    planScopeApi.listRuns({ scenario_id: selectedScenarioId, dataset_scale: scale, index_profile: indexProfile, limit: 20 })
+      .then(async (runs) => {
+        const match = runs.find((item) => item.status === 'completed');
+        if (!active || !match) return;
+        const saved = await planScopeApi.getRun(match.run_id);
+        if (!active) return;
+        const savedParameters = saved.query.parameters_display;
+        setParameters(savedParameters);
+        setCurrentRun(saved);
+        setSelectedNodeId(saved.plan.root.id);
+        setLastRunConfigKey(JSON.stringify({ selectedScenarioId, scale, indexProfile, parameters: savedParameters }));
+        setRunPhase('completed');
+      }).catch(() => {
+        // A missing saved plan leaves the run action available.
+      });
+    return () => { active = false; };
+  }, [scenarioDetail, selectedScenarioId, scale, indexProfile, runPhase, searchParams]);
+
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
@@ -389,7 +412,11 @@ export function QueryLabPage() {
           <button
             type="button"
             className={`btn btn-sm ${walkthroughOpen ? 'badge-accent' : ''}`}
-            onClick={() => setWalkthroughOpen((v) => !v)}
+            onClick={() => {
+              setWalkthroughOpen((v) => !v);
+              setInspectorOpen(true);
+              if (window.innerWidth <= 1100) setInspectorDrawerOpen(true);
+            }}
             aria-pressed={walkthroughOpen}
           >
             <BookOpen size={13} />
@@ -490,6 +517,9 @@ export function QueryLabPage() {
           </select>
         </div>
 
+        <details className="lab-advanced">
+          <summary>Query parameters</summary>
+          <div className="lab-advanced-content">
         {scenarioDetail.parameters.map((param) => (
           <div key={param.key} className="lab-config-field" style={{ flex: '0 1 210px' }}>
             <label htmlFor={`param-${param.key}`} className="lab-config-label">
@@ -509,50 +539,19 @@ export function QueryLabPage() {
             </select>
           </div>
         ))}
-
-        <div
-          className="mono"
-          style={{ marginLeft: 'auto', fontSize: 11, color: 'var(--text-muted)', alignSelf: 'center' }}
-          title="Target table row counts for selected scale"
-        >
-          {Object.entries(activeScaleInfo.tableRowCounts)
-            .map(([t, c]) => `${t}: ${c.toLocaleString()}`)
-            .join(' · ')}
-        </div>
+            <div className="lab-table-counts">
+              {Object.entries(activeScaleInfo.tableRowCounts)
+                .map(([t, c]) => `${t}: ${c.toLocaleString()}`)
+                .join(' · ')}
+            </div>
+          </div>
+        </details>
       </div>
 
       {/* Main Workspace: Large Plan Canvas + Collapsible Inspector */}
       <div className={`lab-workspace ${!inspectorOpen ? 'inspector-collapsed' : ''}`}>
         <section className="lab-center" aria-label="Execution plan explorer">
           <div className="lab-center-scroll">
-            {walkthroughOpen && (
-              <GuidedWalkthroughBar
-                key={selectedScenarioId}
-                scenarioId={selectedScenarioId}
-                currentRun={currentRun}
-                running={runPhase === 'preparing' || runPhase === 'running'}
-                onSelectNode={(id) => {
-                  setSelectedNodeId(id);
-                  setCenterTab('plan');
-                }}
-                onRunWithConfig={(cfg) => {
-                  const nextScale = cfg.scale ?? scale;
-                  const nextProfile = cfg.indexProfile ?? indexProfile;
-                  const nextParams = cfg.parameters ? { ...parameters, ...cfg.parameters } : parameters;
-                  setScale(nextScale);
-                  setIndexProfile(nextProfile);
-                  setParameters(nextParams);
-                  executeScenario({
-                    scenarioId: selectedScenarioId,
-                    scale: nextScale,
-                    indexProfile: nextProfile,
-                    parameters: nextParams,
-                  });
-                }}
-                onExit={() => setWalkthroughOpen(false)}
-              />
-            )}
-
             {isStale && (
               <div
                 role="status"
@@ -574,7 +573,7 @@ export function QueryLabPage() {
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                   <AlertTriangle size={14} style={{ color: 'var(--status-caution)' }} />
                   <span>
-                    <strong>Configuration changed</strong> — rerun to refresh plan. Currently showing previous run (
+                    <strong>Configuration changed</strong> â€” rerun to refresh plan. Currently showing previous run (
                     <span className="mono">{currentRun?.run_id}</span>).
                   </span>
                 </div>
@@ -823,6 +822,34 @@ export function QueryLabPage() {
           </aside>
         )}
       </div>
+
+      {walkthroughOpen && (
+        <WalkthroughSpotlight
+          key={selectedScenarioId}
+          scenarioId={selectedScenarioId}
+          currentRun={currentRun}
+          running={runPhase === 'preparing' || runPhase === 'running'}
+          onSelectNode={(id) => {
+            setSelectedNodeId(id);
+            setCenterTab('plan');
+          }}
+          onRunWithConfig={(cfg) => {
+            const nextScale = cfg.scale ?? scale;
+            const nextProfile = cfg.indexProfile ?? indexProfile;
+            const nextParams = cfg.parameters ? { ...parameters, ...cfg.parameters } : parameters;
+            setScale(nextScale);
+            setIndexProfile(nextProfile);
+            setParameters(nextParams);
+            executeScenario({
+              scenarioId: selectedScenarioId,
+              scale: nextScale,
+              indexProfile: nextProfile,
+              parameters: nextParams,
+            });
+          }}
+          onExit={() => setWalkthroughOpen(false)}
+        />
+      )}
     </div>
   );
 }
