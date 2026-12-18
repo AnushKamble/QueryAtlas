@@ -1,14 +1,15 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import * as echarts from 'echarts';
-import { AlertTriangle, ArrowLeftRight, ExternalLink, Link2 } from 'lucide-react';
-import { PlanCanvas } from '../components/plan/PlanCanvas';
+import { AlertTriangle, ArrowLeftRight, ChevronDown, ChevronRight, ExternalLink, Link2 } from 'lucide-react';
 import { DemoFixtureBanner } from '../components/ui/DemoFixtureBanner';
 import { StatePanel } from '../components/ui/StatePanel';
 import { usePreferences } from '../context/PreferencesContext';
 import { planScopeApi } from '../services/planScopeApi';
 import type { ComparisonResponse, ExperimentSummary } from '../types/planscope';
 import { findPlanNodeById, formatCount, formatMs } from '../utils/planSemantics';
+
+const PlanCanvas = lazy(() => import('../components/plan/PlanCanvas').then((m) => ({ default: m.PlanCanvas })));
 
 export function ComparePage() {
   const { leftRunId: paramLeft, rightRunId: paramRight } = useParams<{
@@ -25,6 +26,7 @@ export function ComparePage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
+  const [showSideBySide, setShowSideBySide] = useState(true);
   const [syncSelection, setSyncSelection] = useState(true);
   const [syncZoom, setSyncZoom] = useState(false);
   const [leftSelectedId, setLeftSelectedId] = useState<string | null>(null);
@@ -34,7 +36,6 @@ export function ComparePage() {
 
   const chartRef = useRef<HTMLDivElement>(null);
 
-  // Load run list
   useEffect(() => {
     planScopeApi
       .listRuns()
@@ -43,7 +44,12 @@ export function ComparePage() {
         if (!paramLeft || !paramRight) {
           const base = list.find((r) => r.index_profile === 'baseline') ?? list[0];
           const variant =
-            list.find((r) => r.run_id !== base?.run_id && r.scenario_id === base?.scenario_id && r.index_profile !== 'baseline') ??
+            list.find(
+              (r) =>
+                r.run_id !== base?.run_id &&
+                r.scenario_id === base?.scenario_id &&
+                r.index_profile !== 'baseline',
+            ) ??
             list[1] ??
             list[0];
           if (base && variant) {
@@ -63,7 +69,6 @@ export function ComparePage() {
     if (paramRight) setRightId(paramRight);
   }, [paramLeft, paramRight]);
 
-  // Run comparison when IDs are ready
   useEffect(() => {
     if (!leftId || !rightId) return;
     let mounted = true;
@@ -91,11 +96,10 @@ export function ComparePage() {
     };
   }, [leftId, rightId]);
 
-  // ECharts comparison bar chart
   useEffect(() => {
     if (!comparison || !chartRef.current) return;
-    const textColor = theme === 'dark' ? '#A4B0C0' : '#475569';
-    const splitLine = theme === 'dark' ? '#222D3D' : '#E2E8F0';
+    const textColor = theme === 'dark' ? '#A8B5CA' : '#475569';
+    const splitLine = theme === 'dark' ? '#222E47' : '#E2E8F0';
 
     const chart = echarts.init(chartRef.current);
     chart.setOption({
@@ -106,7 +110,7 @@ export function ComparePage() {
         data: ['Left (Baseline)', 'Right (Variant)'],
         textStyle: { color: textColor, fontSize: 11 },
       },
-      grid: { left: 16, right: 16, top: 44, bottom: 20, containLabel: true },
+      grid: { left: 16, right: 16, top: 40, bottom: 20, containLabel: true },
       xAxis: {
         type: 'category',
         data: ['Planning Time (ms)', 'Execution Time (ms)'],
@@ -128,7 +132,7 @@ export function ComparePage() {
             comparison.left_run.metrics.planning_time_ms ?? 0,
             comparison.left_run.metrics.execution_time_ms ?? 0,
           ],
-          itemStyle: { color: '#64748b', borderRadius: [5, 5, 0, 0] },
+          itemStyle: { color: '#70809B', borderRadius: [5, 5, 0, 0] },
         },
         {
           name: 'Right (Variant)',
@@ -137,7 +141,7 @@ export function ComparePage() {
             comparison.right_run.metrics.planning_time_ms ?? 0,
             comparison.right_run.metrics.execution_time_ms ?? 0,
           ],
-          itemStyle: { color: '#38bdf8', borderRadius: [5, 5, 0, 0] },
+          itemStyle: { color: '#38C9E8', borderRadius: [5, 5, 0, 0] },
         },
       ],
     });
@@ -159,9 +163,7 @@ export function ComparePage() {
     const pair = comparison.node_matches.find((m) => m.leftNodeId === nodeId);
     if (pair && pair.rightNodeId) {
       setRightSelectedId(pair.rightNodeId);
-      setMatchNotice(
-        `Matched "${nodeId}" -> "${pair.rightNodeId}" (${pair.confidence} confidence): ${pair.reason}`,
-      );
+      setMatchNotice(`Matched "${nodeId}" -> "${pair.rightNodeId}" (${pair.confidence} confidence): ${pair.reason}`);
     } else {
       setRightSelectedId(null);
       setMatchNotice(`No confident counterpart found in right plan for "${nodeId}".`);
@@ -177,9 +179,7 @@ export function ComparePage() {
     const pair = comparison.node_matches.find((m) => m.rightNodeId === nodeId);
     if (pair && pair.leftNodeId) {
       setLeftSelectedId(pair.leftNodeId);
-      setMatchNotice(
-        `Matched "${nodeId}" <- "${pair.leftNodeId}" (${pair.confidence} confidence): ${pair.reason}`,
-      );
+      setMatchNotice(`Matched "${nodeId}" <- "${pair.leftNodeId}" (${pair.confidence} confidence): ${pair.reason}`);
     } else {
       setLeftSelectedId(null);
       setMatchNotice(`No confident counterpart found in left plan for "${nodeId}".`);
@@ -200,13 +200,23 @@ export function ComparePage() {
     [comparison, rightSelectedId],
   );
 
+  const changeCounts = useMemo(() => {
+    if (!comparison) return { matched: 0, changed: 0, added: 0, removed: 0 };
+    return {
+      matched: comparison.node_matches.filter((m) => m.status === 'matched').length,
+      changed: comparison.node_matches.filter((m) => m.status === 'changed').length,
+      added: comparison.node_matches.filter((m) => m.status === 'added').length,
+      removed: comparison.node_matches.filter((m) => m.status === 'removed').length,
+    };
+  }, [comparison]);
+
   return (
-    <div style={{ maxWidth: 1400, margin: '0 auto', padding: '24px 28px', display: 'flex', flexDirection: 'column', gap: 20 }}>
+    <div style={{ maxWidth: 1400, margin: '0 auto', padding: '24px 24px', display: 'flex', flexDirection: 'column', gap: 20 }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12 }}>
         <div>
-          <h1 style={{ margin: 0, fontSize: 'var(--text-xl)' }}>Compare Execution Plans</h1>
+          <h1 style={{ margin: 0, fontSize: 'var(--text-xl)' }}>Comparison Studio</h1>
           <p style={{ margin: '4px 0 0 0', fontSize: 'var(--text-sm)', color: 'var(--text-secondary)' }}>
-            Compare baseline and indexed runs side-by-side. Structural node matching is labeled with confidence.
+            Inspect configuration differences, what changed in the plan structure, and observed metric deltas.
           </p>
         </div>
         <DemoFixtureBanner compact mode={comparison?.left_run.environment.mode} />
@@ -218,7 +228,7 @@ export function ComparePage() {
         style={{
           padding: 14,
           display: 'grid',
-          gridTemplateColumns: 'minmax(0, 1fr) auto minmax(0, 1fr)',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(min(260px, 100%), 1fr))',
           gap: 12,
           alignItems: 'end',
         }}
@@ -248,10 +258,12 @@ export function ComparePage() {
           </select>
         </div>
 
-        <button type="button" className="btn btn-sm" onClick={handleSwap} title="Swap left and right runs">
-          <ArrowLeftRight size={14} />
-          <span>Swap</span>
-        </button>
+        <div style={{ display: 'flex', gap: 8, justifyContent: 'center' }}>
+          <button type="button" className="btn btn-sm" onClick={handleSwap} title="Swap left and right runs">
+            <ArrowLeftRight size={14} />
+            <span>Swap</span>
+          </button>
+        </div>
 
         <div>
           <label htmlFor="right-run-select" style={{ display: 'block', fontSize: 'var(--text-xs)', color: 'var(--text-muted)', marginBottom: 4 }}>
@@ -291,7 +303,7 @@ export function ComparePage() {
         />
       ) : (
         <>
-          {/* Compatibility warnings */}
+          {/* Comparability & Context Warnings */}
           {comparison.compatibility.warnings.length > 0 && (
             <div
               role="alert"
@@ -300,7 +312,7 @@ export function ComparePage() {
                 padding: '10px 14px',
                 borderRadius: 'var(--radius-md)',
                 background: 'var(--status-caution-dim)',
-                border: '1px solid rgba(233, 181, 102, 0.4)',
+                border: '1px solid rgba(232, 181, 104, 0.42)',
                 display: 'flex',
                 alignItems: 'flex-start',
                 gap: 10,
@@ -309,7 +321,7 @@ export function ComparePage() {
             >
               <AlertTriangle size={16} style={{ color: 'var(--status-caution)', flexShrink: 0, marginTop: 1 }} />
               <div>
-                <strong>Compatibility Warning:</strong>
+                <strong>Comparability Context Warning:</strong>
                 <ul style={{ margin: '4px 0 0 0', paddingLeft: 16 }}>
                   {comparison.compatibility.warnings.map((w, i) => (
                     <li key={i}>{w}</li>
@@ -319,213 +331,111 @@ export function ComparePage() {
             </div>
           )}
 
-          {/* Metric Deltas + Chart */}
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: 14 }}>
-            <div className="surface-card" style={{ padding: 14, display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
-              <DeltaStat
-                label="Execution Time Delta"
-                leftVal={formatMs(comparison.left_run.metrics.execution_time_ms)}
-                rightVal={formatMs(comparison.right_run.metrics.execution_time_ms)}
-                deltaLabel={
-                  comparison.metric_deltas.execution_time_delta_ms !== null
-                    ? `${comparison.metric_deltas.execution_time_delta_ms > 0 ? '+' : ''}${comparison.metric_deltas.execution_time_delta_ms} ms${
-                        comparison.metric_deltas.execution_time_delta_pct !== null
-                          ? ` (${comparison.metric_deltas.execution_time_delta_pct}%)`
-                          : ' (pct n/a)'
-                      }`
-                    : 'Not provided'
-                }
-              />
-              <DeltaStat
-                label="Planning Time Delta"
-                leftVal={formatMs(comparison.left_run.metrics.planning_time_ms)}
-                rightVal={formatMs(comparison.right_run.metrics.planning_time_ms)}
-                deltaLabel={
-                  comparison.metric_deltas.planning_time_delta_ms !== null
-                    ? `${comparison.metric_deltas.planning_time_delta_ms > 0 ? '+' : ''}${comparison.metric_deltas.planning_time_delta_ms} ms`
-                    : 'Not provided'
-                }
-              />
-              <DeltaStat
-                label="Plan Node Count"
-                leftVal={String(comparison.left_run.metrics.plan_node_count)}
-                rightVal={String(comparison.right_run.metrics.plan_node_count)}
-                deltaLabel={`${comparison.metric_deltas.plan_node_count_delta > 0 ? '+' : ''}${comparison.metric_deltas.plan_node_count_delta} nodes`}
-              />
-              <DeltaStat
-                label="Shared Hit Blocks"
-                leftVal={formatCount(comparison.left_run.metrics.shared_hit_blocks)}
-                rightVal={formatCount(comparison.right_run.metrics.shared_hit_blocks)}
-                deltaLabel={
-                  comparison.metric_deltas.shared_hit_blocks_delta !== null
-                    ? `${comparison.metric_deltas.shared_hit_blocks_delta > 0 ? '+' : ''}${comparison.metric_deltas.shared_hit_blocks_delta.toLocaleString()} blocks`
-                    : 'Not provided'
-                }
-              />
+          {/* Compact Summary: Configuration Differences + Observed Metric Deltas */}
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(300px, 100%), 1fr))', gap: 16 }}>
+            <div className="surface-card" style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 12 }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <span style={{ fontWeight: 700, fontSize: 'var(--text-sm)' }}>Observed Metric Deltas</span>
+                <span className="badge" title="Reflects observations from these two selected runs">
+                  Single-run observation
+                </span>
+              </div>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+                <DeltaStat
+                  label="Execution Time Delta"
+                  leftVal={formatMs(comparison.left_run.metrics.execution_time_ms)}
+                  rightVal={formatMs(comparison.right_run.metrics.execution_time_ms)}
+                  deltaLabel={
+                    comparison.metric_deltas.execution_time_delta_ms !== null
+                      ? `${comparison.metric_deltas.execution_time_delta_ms > 0 ? '+' : ''}${comparison.metric_deltas.execution_time_delta_ms} ms${
+                          comparison.metric_deltas.execution_time_delta_pct !== null
+                            ? ` (${comparison.metric_deltas.execution_time_delta_pct}%)`
+                            : ' (pct n/a)'
+                        }`
+                      : 'Not provided'
+                  }
+                />
+                <DeltaStat
+                  label="Planning Time Delta"
+                  leftVal={formatMs(comparison.left_run.metrics.planning_time_ms)}
+                  rightVal={formatMs(comparison.right_run.metrics.planning_time_ms)}
+                  deltaLabel={
+                    comparison.metric_deltas.planning_time_delta_ms !== null
+                      ? `${comparison.metric_deltas.planning_time_delta_ms > 0 ? '+' : ''}${comparison.metric_deltas.planning_time_delta_ms} ms`
+                      : 'Not provided'
+                  }
+                />
+                <DeltaStat
+                  label="Shared Hit Blocks"
+                  leftVal={formatCount(comparison.left_run.metrics.shared_hit_blocks)}
+                  rightVal={formatCount(comparison.right_run.metrics.shared_hit_blocks)}
+                  deltaLabel={
+                    comparison.metric_deltas.shared_hit_blocks_delta !== null
+                      ? `${comparison.metric_deltas.shared_hit_blocks_delta > 0 ? '+' : ''}${comparison.metric_deltas.shared_hit_blocks_delta.toLocaleString()} blocks`
+                      : 'Not provided'
+                  }
+                />
+                <DeltaStat
+                  label="Shared Read Blocks"
+                  leftVal={formatCount(comparison.left_run.metrics.shared_read_blocks)}
+                  rightVal={formatCount(comparison.right_run.metrics.shared_read_blocks)}
+                  deltaLabel={
+                    comparison.metric_deltas.shared_read_blocks_delta !== null
+                      ? `${comparison.metric_deltas.shared_read_blocks_delta > 0 ? '+' : ''}${comparison.metric_deltas.shared_read_blocks_delta.toLocaleString()} blocks`
+                      : 'Not provided'
+                  }
+                />
+              </div>
             </div>
 
             <div className="surface-card" style={{ padding: 16 }}>
               <div style={{ fontSize: 'var(--text-xs)', fontWeight: 600, marginBottom: 6 }}>
                 Planning vs. Execution Time ({comparison.left_run.isDemoFixture ? 'Demo Fixture, ' : ''}ms)
               </div>
-              <div ref={chartRef} style={{ height: 220, width: '100%' }} />
+              <div ref={chartRef} style={{ height: 185, width: '100%' }} />
             </div>
           </div>
 
-          {/* Sync controls */}
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10 }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 14, fontSize: 'var(--text-xs)' }}>
-              <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6, cursor: 'pointer' }}>
-                <input
-                  type="checkbox"
-                  checked={syncSelection}
-                  onChange={(e) => setSyncSelection(e.target.checked)}
-                />
-                <Link2 size={13} />
-                <span>Synchronize node selection</span>
-              </label>
-              <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6, cursor: 'pointer' }}>
-                <input type="checkbox" checked={syncZoom} onChange={(e) => setSyncZoom(e.target.checked)} />
-                <span>Synchronize pan/zoom</span>
-              </label>
-            </div>
-
-            {matchNotice && (
-              <span className="badge badge-accent" style={{ fontSize: 11 }}>
-                {matchNotice}
-              </span>
-            )}
-          </div>
-
-          {/* Side-by-side canvases */}
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(320px, 100%), 1fr))', gap: 18 }}>
-            <div className="surface-card" style={{ display: 'flex', flexDirection: 'column', overflow: 'hidden', height: 560 }}>
-              <div
-                style={{
-                  padding: '8px 12px',
-                  borderBottom: '1px solid var(--border-subtle)',
-                  display: 'flex',
-                  justifyContent: 'space-between',
-                  alignItems: 'center',
-                  fontSize: 'var(--text-xs)',
-                }}
-              >
-                <div>
-                  <strong>Left: </strong>
-                  <span className="mono">{comparison.left_run.configuration.index_profile}</span>
-                </div>
-                <Link to={`/lab?runId=${comparison.left_run.run_id}`} className="btn btn-ghost btn-sm">
-                  <ExternalLink size={12} />
-                  <span>Open in Lab</span>
-                </Link>
-              </div>
-              <div style={{ flex: 1, minHeight: 0 }}>
-                <PlanCanvas
-                  root={comparison.left_run.plan.root}
-                  selectedNodeId={leftSelectedId}
-                  onSelectNode={handleSelectLeftNode}
-                  compactToolbar
-                  externalViewport={syncZoom ? sharedViewport : null}
-                  onViewportChange={syncZoom ? setSharedViewport : undefined}
-                />
-              </div>
-            </div>
-
-            <div className="surface-card" style={{ display: 'flex', flexDirection: 'column', overflow: 'hidden', height: 560 }}>
-              <div
-                style={{
-                  padding: '8px 12px',
-                  borderBottom: '1px solid var(--border-subtle)',
-                  display: 'flex',
-                  justifyContent: 'space-between',
-                  alignItems: 'center',
-                  fontSize: 'var(--text-xs)',
-                }}
-              >
-                <div>
-                  <strong>Right: </strong>
-                  <span className="mono">{comparison.right_run.configuration.index_profile}</span>
-                </div>
-                <Link to={`/lab?runId=${comparison.right_run.run_id}`} className="btn btn-ghost btn-sm">
-                  <ExternalLink size={12} />
-                  <span>Open in Lab</span>
-                </Link>
-              </div>
-              <div style={{ flex: 1, minHeight: 0 }}>
-                <PlanCanvas
-                  root={comparison.right_run.plan.root}
-                  selectedNodeId={rightSelectedId}
-                  onSelectNode={handleSelectRightNode}
-                  compactToolbar
-                  externalViewport={syncZoom ? sharedViewport : null}
-                  onViewportChange={syncZoom ? setSharedViewport : undefined}
-                />
-              </div>
-            </div>
-          </div>
-
-          {/* Matched node side-by-side detail (when selected) */}
-          {(leftSelectedNode || rightSelectedNode) && (
-            <div className="surface-card" style={{ padding: 14 }}>
-              <div style={{ fontWeight: 600, fontSize: 'var(--text-sm)', marginBottom: 8 }}>
-                Selected Node Comparison
-              </div>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: 12, fontSize: 'var(--text-xs)' }}>
-                <div style={{ padding: 10, borderRadius: 'var(--radius-md)', background: 'var(--bg-elevated)' }}>
-                  <div style={{ color: 'var(--text-muted)', marginBottom: 4 }}>Left Node</div>
-                  {leftSelectedNode ? (
-                    <>
-                      <div style={{ fontWeight: 600 }}>{leftSelectedNode.nodeType}</div>
-                      <div className="mono" style={{ color: 'var(--text-secondary)', marginTop: 2 }}>
-                        Rows: {formatCount(leftSelectedNode.actualRows)} (est. {formatCount(leftSelectedNode.planRows)}) ·{' '}
-                        {formatMs(leftSelectedNode.actualTotalTimeMs)}
-                      </div>
-                    </>
-                  ) : (
-                    <div style={{ color: 'var(--text-muted)' }}>No comparable node selected on left.</div>
-                  )}
-                </div>
-
-                <div style={{ padding: 10, borderRadius: 'var(--radius-md)', background: 'var(--bg-elevated)' }}>
-                  <div style={{ color: 'var(--text-muted)', marginBottom: 4 }}>Right Node</div>
-                  {rightSelectedNode ? (
-                    <>
-                      <div style={{ fontWeight: 600 }}>{rightSelectedNode.nodeType}</div>
-                      <div className="mono" style={{ color: 'var(--text-secondary)', marginTop: 2 }}>
-                        Rows: {formatCount(rightSelectedNode.actualRows)} (est. {formatCount(rightSelectedNode.planRows)}) ·{' '}
-                        {formatMs(rightSelectedNode.actualTotalTimeMs)}
-                      </div>
-                    </>
-                  ) : (
-                    <div style={{ color: 'var(--text-muted)' }}>No comparable node selected on right.</div>
-                  )}
+          {/* PRIMARY VISUAL SECTION: What Changed */}
+          <section className="surface-card" style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 12 }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
+              <div>
+                <h2 style={{ margin: 0, fontSize: 'var(--text-md)' }}>What Changed in the Plan</h2>
+                <div style={{ fontSize: 'var(--text-xs)', color: 'var(--text-secondary)', marginTop: 2 }}>
+                  {comparison.summary_notes.join(' ')}
                 </div>
               </div>
+              <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                <span className="badge badge-success">{changeCounts.matched} matched</span>
+                <span className="badge badge-caution">{changeCounts.changed} changed</span>
+                <span className="badge badge-accent">{changeCounts.added} added</span>
+                <span className="badge">{changeCounts.removed} removed</span>
+              </div>
             </div>
-          )}
 
-          {/* Plan structural diff list */}
-          <div className="surface-card" style={{ padding: 14 }}>
-            <div style={{ fontWeight: 600, fontSize: 'var(--text-sm)', marginBottom: 8 }}>
-              Structural Plan Differences
-            </div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
               {comparison.node_matches.map((m, idx) => (
                 <div
                   key={idx}
+                  onClick={() => {
+                    if (m.leftNodeId) setLeftSelectedId(m.leftNodeId);
+                    if (m.rightNodeId) setRightSelectedId(m.rightNodeId);
+                  }}
                   style={{
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'space-between',
                     gap: 10,
-                    padding: '8px 10px',
+                    padding: '9px 12px',
                     borderRadius: 'var(--radius-md)',
                     background: 'var(--bg-elevated)',
+                    border: '1px solid var(--border-subtle)',
                     fontSize: 'var(--text-xs)',
                     flexWrap: 'wrap',
+                    cursor: 'pointer',
                   }}
                 >
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
                     <span
                       className={`badge ${
                         m.status === 'matched'
@@ -547,7 +457,153 @@ export function ComparePage() {
                 </div>
               ))}
             </div>
-          </div>
+          </section>
+
+          {/* SECONDARY VIEW: Full Side-by-Side Trees */}
+          <section className="surface-card" style={{ padding: 14, display: 'flex', flexDirection: 'column', gap: 12 }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10 }}>
+              <button
+                type="button"
+                className="btn btn-ghost btn-sm"
+                onClick={() => setShowSideBySide((v) => !v)}
+                aria-expanded={showSideBySide}
+                style={{ fontWeight: 700, fontSize: 'var(--text-sm)', color: 'var(--text-primary)' }}
+              >
+                {showSideBySide ? <ChevronDown size={15} /> : <ChevronRight size={15} />}
+                <span>Side-by-Side Plan Trees</span>
+              </button>
+
+              {showSideBySide && (
+                <div style={{ display: 'flex', alignItems: 'center', gap: 14, fontSize: 'var(--text-xs)', flexWrap: 'wrap' }}>
+                  <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6, cursor: 'pointer' }}>
+                    <input
+                      type="checkbox"
+                      checked={syncSelection}
+                      onChange={(e) => setSyncSelection(e.target.checked)}
+                    />
+                    <Link2 size={13} />
+                    <span>Synchronize selection</span>
+                  </label>
+                  <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6, cursor: 'pointer' }}>
+                    <input type="checkbox" checked={syncZoom} onChange={(e) => setSyncZoom(e.target.checked)} />
+                    <span>Synchronize pan/zoom</span>
+                  </label>
+                </div>
+              )}
+            </div>
+
+            {matchNotice && (
+              <div className="badge badge-accent" style={{ fontSize: 11, alignSelf: 'flex-start' }}>
+                {matchNotice}
+              </div>
+            )}
+
+            {showSideBySide && (
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(320px, 100%), 1fr))', gap: 16 }}>
+                <div className="surface-card" style={{ display: 'flex', flexDirection: 'column', overflow: 'hidden', height: 520 }}>
+                  <div
+                    style={{
+                      padding: '8px 12px',
+                      borderBottom: '1px solid var(--border-subtle)',
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                      alignItems: 'center',
+                      fontSize: 'var(--text-xs)',
+                    }}
+                  >
+                    <div>
+                      <strong>Left: </strong>
+                      <span className="mono">{comparison.left_run.configuration.index_profile}</span>
+                    </div>
+                    <Link to={`/lab?runId=${comparison.left_run.run_id}`} className="btn btn-ghost btn-sm">
+                      <ExternalLink size={12} />
+                      <span>Open in Lab</span>
+                    </Link>
+                  </div>
+                  <div style={{ flex: 1, minHeight: 0 }}>
+                    <Suspense fallback={<StatePanel variant="loading" compact title="Loading tree..." description="Preparing canvas." />}>
+                      <PlanCanvas
+                        root={comparison.left_run.plan.root}
+                        selectedNodeId={leftSelectedId}
+                        onSelectNode={handleSelectLeftNode}
+                        compactToolbar
+                        externalViewport={syncZoom ? sharedViewport : null}
+                        onViewportChange={syncZoom ? setSharedViewport : undefined}
+                      />
+                    </Suspense>
+                  </div>
+                </div>
+
+                <div className="surface-card" style={{ display: 'flex', flexDirection: 'column', overflow: 'hidden', height: 520 }}>
+                  <div
+                    style={{
+                      padding: '8px 12px',
+                      borderBottom: '1px solid var(--border-subtle)',
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                      alignItems: 'center',
+                      fontSize: 'var(--text-xs)',
+                    }}
+                  >
+                    <div>
+                      <strong>Right: </strong>
+                      <span className="mono">{comparison.right_run.configuration.index_profile}</span>
+                    </div>
+                    <Link to={`/lab?runId=${comparison.right_run.run_id}`} className="btn btn-ghost btn-sm">
+                      <ExternalLink size={12} />
+                      <span>Open in Lab</span>
+                    </Link>
+                  </div>
+                  <div style={{ flex: 1, minHeight: 0 }}>
+                    <Suspense fallback={<StatePanel variant="loading" compact title="Loading tree..." description="Preparing canvas." />}>
+                      <PlanCanvas
+                        root={comparison.right_run.plan.root}
+                        selectedNodeId={rightSelectedId}
+                        onSelectNode={handleSelectRightNode}
+                        compactToolbar
+                        externalViewport={syncZoom ? sharedViewport : null}
+                        onViewportChange={syncZoom ? setSharedViewport : undefined}
+                      />
+                    </Suspense>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {(leftSelectedNode || rightSelectedNode) && (
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(260px, 100%), 1fr))', gap: 12, fontSize: 'var(--text-xs)' }}>
+                <div style={{ padding: 10, borderRadius: 'var(--radius-md)', background: 'var(--bg-elevated)' }}>
+                  <div style={{ color: 'var(--text-muted)', marginBottom: 4 }}>Left Selected Node</div>
+                  {leftSelectedNode ? (
+                    <>
+                      <div style={{ fontWeight: 600 }}>{leftSelectedNode.nodeType}</div>
+                      <div className="mono" style={{ color: 'var(--text-secondary)', marginTop: 2 }}>
+                        Rows: {formatCount(leftSelectedNode.actualRows)} (est. {formatCount(leftSelectedNode.planRows)}) ·{' '}
+                        {formatMs(leftSelectedNode.actualTotalTimeMs)}
+                      </div>
+                    </>
+                  ) : (
+                    <div style={{ color: 'var(--text-muted)' }}>No comparable node selected on left.</div>
+                  )}
+                </div>
+
+                <div style={{ padding: 10, borderRadius: 'var(--radius-md)', background: 'var(--bg-elevated)' }}>
+                  <div style={{ color: 'var(--text-muted)', marginBottom: 4 }}>Right Selected Node</div>
+                  {rightSelectedNode ? (
+                    <>
+                      <div style={{ fontWeight: 600 }}>{rightSelectedNode.nodeType}</div>
+                      <div className="mono" style={{ color: 'var(--text-secondary)', marginTop: 2 }}>
+                        Rows: {formatCount(rightSelectedNode.actualRows)} (est. {formatCount(rightSelectedNode.planRows)}) ·{' '}
+                        {formatMs(rightSelectedNode.actualTotalTimeMs)}
+                      </div>
+                    </>
+                  ) : (
+                    <div style={{ color: 'var(--text-muted)' }}>No comparable node selected on right.</div>
+                  )}
+                </div>
+              </div>
+            )}
+          </section>
         </>
       )}
     </div>
